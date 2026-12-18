@@ -655,11 +655,11 @@ async function restore(){const P=IAP();if(!P){toast('Restore works in the GoJewe
 async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
  if(pro){openDlg(head('GoJewelry Pro','You have unlimited pieces and sales.')+`<div class="dbody"><button type="button" class="btn wide" id="pMan">Manage subscription</button><div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`);
   $('#pMan').addEventListener('click',async()=>{const P=IAP();if(P)try{await P.manageSubscriptions()}catch(e){}else toast('Manage it in your Apple ID settings')});return}
- const draw=()=>{const u=used(),m=prods.m,y=prods.y,mp=m?m.priceString:'$6.99',yp=y?y.priceString:'$49.99',trial=!m||m.introductoryPrice;
+ const draw=()=>{const u=used(),m=prods.m,y=prods.y,mp=m?m.priceString:'$10.99',yp=y?y.priceString:'$49.99',sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:10.99)))*100),trial=!m||m.introductoryPrice;
   openDlg(head('GoJewelry Pro',k==='a'?`You've added ${FREE} pieces this month.`:k==='s'?`You've recorded ${FREE} sales this month.`:'Track without limits.')+`<div class="dbody">
   <ul class="pros"><li>Unlimited pieces and sales every month</li><li>Everything else in GoJewelry stays the same</li><li>Free plan: ${FREE} new pieces and ${FREE} sales a month (used this month: ${u.a} pieces, ${u.s} sales)</li></ul>
   <button type="button" class="btn pri wide" id="pM">${trial?'7 days free, then ':'Monthly · '}${esc(mp)}/mo</button>
-  <button type="button" class="btn wide" id="pY">Yearly · ${esc(yp)}/yr · save 40%</button>
+  <button type="button" class="btn wide" id="pY">Yearly · ${esc(yp)}/yr${sv>=5?` · save ${sv}%`:''}</button>
   <button type="button" class="btn wide" id="pR">Restore purchases</button>
   <p class="fine">Payment is charged to your Apple ID. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Any free trial turns into a paid subscription unless cancelled 24 hours before it ends. Manage or cancel anytime in your Apple ID settings. <button type="button" class="linkb" data-legal="t">Terms of Use</button> · <button type="button" class="linkb" data-legal="p">Privacy Policy</button></p>
   <div class="dfoot"><button class="btn" type="button" data-x>Not now</button></div></div>`);
