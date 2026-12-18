@@ -373,9 +373,9 @@ function hero(){
  $('#tLab').textContent="Today's P&L · "+fmtD(t,{weekday:'long',month:'short',day:'numeric'});
  const big=$('#tPL');big.textContent=sgn(td.pl);big.className='big '+(td.pl>0?'up':td.pl<0?'dn':'');
  $('#tSub').innerHTML=(td.n?`${td.n} sale${td.n>1?'s':''} · ${money(td.rev)} taken in`:'No sales yet today')+` · yesterday <span class="${yd.pl<0?'dn':'up'}">${sgn(yd.pl)}</span>`;
- let mp=0;for(const[k,v]of Object.entries(daily))if(k.startsWith(t.slice(0,7)))mp+=v.pl;
+ let mp=0,mr=0,mn=0;for(const[k,v]of Object.entries(daily))if(k.startsWith(t.slice(0,7))){mp+=v.pl;mr+=v.rev;mn+=v.n}
  let cost=0,retail=0,units=0;for(const i of Object.values(items)){cost+=i.cost*i.qty;retail+=i.price*i.qty;units+=i.qty}
- $('#figs').innerHTML=[['This month',sgn(mp),mp<0?'dn':'up',fmtD(t,{month:'long'})],['Inventory value',money(retail),'',`${units} pieces · cost ${money(cost)}`],['Unsold profit',sgn(retail-cost),'up','at full price']].map(x=>`<div><dt>${x[0]}</dt><dd class="${x[2]}">${x[1]}<small>${esc(x[3])}</small></dd></div>`).join('');
+ $('#figs').innerHTML=[['Revenue this month',money(mr),'',`${mn} sale${mn===1?'':'s'} · ${fmtD(t,{month:'long'})}`],['Profit this month',sgn(mp),mp<0?'dn':'up','after what you paid'],['Inventory value',money(retail),'',`${units} pieces · cost ${money(cost)}`],['Unsold profit',sgn(retail-cost),'up','at full price']].map(x=>`<div><dt>${x[0]}</dt><dd class="${x[2]}">${x[1]}<small>${esc(x[3])}</small></dd></div>`).join('');
  $('#cL').textContent=Object.keys(items).length;$('#cS').textContent=Object.keys(sales).length;
 }
 
@@ -409,9 +409,9 @@ $('#addTop').addEventListener('click',()=>openItem());$('#addBar').addEventListe
 function cal(){
  const[y,m]=S.month.split('-').map(Number),first=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),t=today();
  $('#calT').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
- let mx=1,tot=0,n=0,best=null,worst=null;
- for(let i=1;i<=nd;i++){const k=`${S.month}-${pad(i)}`,v=daily[k];if(v){mx=Math.max(mx,Math.abs(v.pl));tot+=v.pl;n++;if(!best||v.pl>daily[best].pl)best=k;if(!worst||v.pl<daily[worst].pl)worst=k}}
- $('#mTot').innerHTML=n?`Month <b class="${tot<0?'dn':'up'}">${sgn(tot)}</b> over ${n} selling day${n>1?'s':''} · best ${fmtD(best)} <span class="up">${sgn(daily[best].pl)}</span>${daily[worst].pl<0?` · worst ${fmtD(worst)} <span class="dn">${sgn(daily[worst].pl)}</span>`:''}`:'No sales this month yet';
+ let mx=1,tot=0,rv=0,n=0,best=null,worst=null;
+ for(let i=1;i<=nd;i++){const k=`${S.month}-${pad(i)}`,v=daily[k];if(v){mx=Math.max(mx,Math.abs(v.pl));tot+=v.pl;rv+=v.rev;n++;if(!best||v.pl>daily[best].pl)best=k;if(!worst||v.pl<daily[worst].pl)worst=k}}
+ $('#mTot').innerHTML=n?`Revenue <b>${money(rv)}</b> · profit <b class="${tot<0?'dn':'up'}">${sgn(tot)}</b> over ${n} selling day${n>1?'s':''} · best ${fmtD(best)} <span class="up">${sgn(daily[best].pl)}</span>${daily[worst].pl<0?` · worst ${fmtD(worst)} <span class="dn">${sgn(daily[worst].pl)}</span>`:''}`:'No sales this month yet';
  let h='';for(let i=0;i<first.getDay();i++)h+='<span class="d blank"></span>';
  for(let i=1;i<=nd;i++){const k=`${S.month}-${pad(i)}`,v=daily[k];
   const c=['d',v?(v.pl>0?'up':v.pl<0?'dn':''):'',k>t?'fut':'',k===t?'now':'',k===S.day?'sel':''].join(' ');
