@@ -1,0 +1,6 @@
+{
+  "appId": "com.gojewelry.app",
+  "appName": "GoJewelry",
+  "webDir": "www",
+  "ios": { "contentInset": "always", "backgroundColor": "#000000" }
+}

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GoJewelry</title>
+<meta name="description" content="Inventory, daily profit and loss, and trade-in calculator for jewelers.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+/* VOICE plain shop tool, like a jeweler's own price book
+   IDEA black and white store ledger: photos, prices, profit
+   PICTURE listing grid of item photos with price and profit
+   COLOUR white page, black ink and header, green and red only for profit and loss
+   TYPE Inter only
+   LAYOUT black header with today's P&L; tabs; listings grid 2 cols phone, 4-5 laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e5e5e5,#262626);--line2:light-dark(#cccccc,#3d3d3d);--card:light-dark(#f4f4f4,#161616);--vel:#000;--acc:var(--ink);--up:light-dark(#15803d,#4ade80);--dn:light-dark(#b91c1c,#f87171);--pri:var(--ink);--prink:var(--bg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:0}
+h1{font-size:22px}
+h2{font-size:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.btn{min-height:44px;padding:0 18px;border-radius:4px;border:1px solid var(--line2);background:var(--bg);font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--pri);color:var(--prink);border-color:var(--pri)}
+.btn.gold{background:#fff;color:#000;border-color:#fff}
+.btn.del{color:var(--dn)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn.wide{width:100%;min-height:52px;font-size:17px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.vel button:focus-visible{outline-color:#fff}
+/* header */
+.vel{background:#000;color:#fff;padding-block:20px 26px;border-bottom:1px solid #262626}
+.vel .up{color:#4ade80}.vel .dn{color:#f87171}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.sub{margin:4px 0 0;color:#a3a3a3;font-size:14px}
+.hero{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:flex-end;margin-top:22px}
+.lab{font-size:14px;color:#a3a3a3}
+.big{font-size:clamp(44px,6.5vw,68px);font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;margin:4px 0 8px;white-space:nowrap}
+.tsub{font-size:15px;color:#d4d4d4}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0 0 6px}
+.figs dt{font-size:13px;color:#a3a3a3}
+.figs dd{margin:0;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs small{display:block;font-size:13px;color:#a3a3a3;font-weight:400}
+/* tabs */
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+.tabs a span{font-size:13px;font-weight:500;color:var(--mut)}
+.view{padding-block:22px 48px}
+/* listings */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bar input,.bar select{min-height:44px;border:1px solid var(--line2);border-radius:4px;background:var(--bg);padding:0 14px;font-size:16px}
+.bar input{flex:1 1 220px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:4px;border:1px solid var(--line2);background:var(--bg);font-size:15px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.isum{color:var(--mut);font-size:15px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px 16px}
+.card{display:flex;flex-direction:column;gap:8px}
+.open{display:block;border:0;background:none;padding:0;text-align:left}
+.ph{position:relative;aspect-ratio:1;border-radius:2px;overflow:hidden;background:var(--card)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nop{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px}
+.open:hover .nm{text-decoration:underline}
+.badge{position:absolute;left:0;top:0;background:#000;color:#fff;font-size:13px;font-weight:600;padding:3px 9px}
+.badge.out{background:#fff;color:#000;border:1px solid #000}
+.card.sold .ph{opacity:.45}
+.pr{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
+.nm{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mk{font-size:14px;color:var(--mut);margin-top:2px}
+.cf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.cf span{font-size:14px;color:var(--mut)}
+.new{border:1px solid var(--line2);border-radius:2px;aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:6px;background:none;color:var(--mut);font-weight:600}
+.new b{font-size:36px;line-height:1;color:var(--ink);font-weight:300}
+.empty{padding:28px 8px;text-align:center;color:var(--mut)}
+/* P&L */
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px}
+.side{display:grid;gap:24px;align-content:start}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:18px}
+.ph2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.navb{display:flex;gap:6px}
+.mtot{font-size:14px;color:var(--mut);margin:-4px 0 12px}
+.mtot b{font-size:17px}
+.dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--mut);text-align:center;margin-bottom:6px}
+.d{aspect-ratio:1/.92;min-height:52px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;overflow:hidden}
+.d .dd{font-size:13px;color:var(--mut)}
+.d b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d small{font-size:13px;color:var(--mut);white-space:nowrap}
+.d.up{background:color-mix(in srgb,var(--up) var(--t),var(--bg));border-color:color-mix(in srgb,var(--up) 35%,var(--bg))}
+.d.dn{background:color-mix(in srgb,var(--dn) var(--t),var(--bg));border-color:color-mix(in srgb,var(--dn) 35%,var(--bg))}
+.d.fut{opacity:.45}
+.d.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.d.sel{outline:2px solid var(--ink);outline-offset:1px}
+.blank{visibility:hidden}
+.dayd{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:15px}
+.dayd h3{margin:0 0 6px;font-size:17px}
+.dayd ul{margin:8px 0 10px;padding:0;list-style:none}
+.dayd li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.fig{position:relative;min-height:290px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.fig rect.b{cursor:pointer}.fig rect.b:hover{opacity:.7}
+.leg{font-size:13px;color:var(--mut)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--prink)}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:7px 0;font-size:15px}
+.lr .barx{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line)}
+.lr .barx i{display:block;height:100%;border-radius:4px;background:var(--up)}
+.lr span{color:var(--mut);font-size:13px}
+/* sold */
+.rows{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .th{width:56px;height:56px;border-radius:2px;overflow:hidden;position:relative;background:var(--card);grid-row:span 2}
+.row .th .nop{display:none}
+.row .th img,.row .th svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.row .t{font-weight:600;line-height:1.3}
+.row .s{font-size:14px;color:var(--mut)}
+.row .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .x{grid-column:3;justify-self:end;border:0;background:none;color:var(--mut);font-size:14px;min-height:32px;padding:0;text-decoration:underline}
+.daychip{display:inline-flex;align-items:center;gap:8px}
+.foot{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+/* dialog */
+dialog{border:0;border-radius:6px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:rgb(0 0 0/.6)}
+.dph{position:relative;aspect-ratio:4/3;background:var(--card);overflow:hidden}
+.dph img,.dph svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.xbtn{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:4px;border:1px solid #ddd;background:#fff;color:#000;font-size:22px;line-height:1;z-index:2}
+.dh{background:#000;color:#fff;padding:18px 20px;position:relative}
+.dh p{margin:4px 0 0;color:#a3a3a3;font-size:14px}
+.dh .xbtn{top:12px}
+.dbody{padding:18px 20px 20px;display:grid;gap:14px}
+.dprice{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:2px;padding:2px 10px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:4px}
+.stats div{padding:10px 12px;border-left:1px solid var(--line)}
+.stats div:first-child{border-left:0}
+.stats dt{font-size:13px;color:var(--mut)}
+.stats dd{margin:0;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.brow{display:flex;flex-wrap:wrap;gap:8px}
+.brow .btn{flex:1 1 auto}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fgrid label,.fl{display:grid;gap:4px;font-size:14px;font-weight:600}
+.w{grid-column:1/-1}
+.dbody input,.dbody select,.dbody textarea{min-height:46px;border:1px solid var(--line2);border-radius:4px;background:var(--bg);padding:8px 12px;font-size:16px;font-weight:400;width:100%}
+.money{font-size:20px!important;font-weight:600!important}
+.pick{position:relative;aspect-ratio:16/10;border:1px solid var(--line2);border-radius:4px;overflow:hidden;display:grid;place-items:center;background:var(--card);cursor:pointer;color:var(--mut);font-weight:600;text-align:center}
+.pick img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pick:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.pick b{display:block;font-size:30px;color:var(--ink);font-weight:300}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats label{display:block}
+.cats input{position:absolute;opacity:0;width:1px;height:1px}
+.cats span{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:4px;border:1px solid var(--line2);font-weight:500;font-size:14px;cursor:pointer}
+.cats input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cats input:focus-visible+span{outline:2px solid var(--ink)}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:46px;height:46px;border-radius:4px;border:1px solid var(--line2);background:var(--bg);font-size:22px}
+.step input{text-align:center;width:80px!important;font-size:20px!important;font-weight:600!important}
+details summary{cursor:pointer;font-weight:600;color:var(--ink);text-decoration:underline;min-height:36px;display:flex;align-items:center}
+details .fgrid{margin-top:10px}
+.prev{background:var(--card);border:0;border-radius:4px;padding:12px 14px;font-size:15px}
+.prev b{font-size:20px}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.dfoot .sp{margin-right:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:4px;display:flex;gap:12px;align-items:center;font-size:15px;max-width:calc(100vw - 32px);z-index:9}
+#toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;min-height:36px;padding:0 10px}
+.legal{font-size:13px;color:var(--mut);padding-block:18px 28px;border-top:1px solid var(--line)}
+.lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;font-size:inherit}
+.legtxt{font-size:14px;line-height:1.55}.legtxt h3{font-size:15px;margin:14px 0 2px}.legtxt p{margin:0}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+#addTop{display:none}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.pr{font-size:17px}.cf .btn{padding:0 12px}
+.hero{gap:12px 28px}.figs{gap:10px 24px}.figs dd{font-size:19px}
+.d{aspect-ratio:auto;min-height:50px;padding:4px}.d small{display:none}.d b{font-size:13px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
+.fgrid{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="band vel">
+ <div class="wrap">
+  <div class="top">
+   <div><h1>GoJewelry</h1><p class="sub" id="status">Opening your ledger…</p></div>
+   <button class="btn gold" id="addTop" type="button">Add item</button>
+  </div>
+  <div class="hero">
+   <div>
+    <div class="lab" id="tLab">Today's P&amp;L</div>
+    <div class="big" id="tPL">$0</div>
+    <div class="tsub" id="tSub"></div>
+   </div>
+   <dl class="figs" id="figs"></dl>
+  </div>
+ </div>
+</header>
+
+<nav class="tabs band" aria-label="Sections"><div class="wrap">
+ <a href="#listings" data-v="listings">Inventory <span id="cL">0</span></a>
+ <a href="#pnl" data-v="pnl">P&amp;L</a>
+ <a href="#sold" data-v="sold">Sold <span id="cS">0</span></a>
+</div></nav>
+
+<main>
+ <section class="band view" id="v-listings"><div class="wrap">
+  <div class="bar">
+   <input id="q" type="search" placeholder="Search" aria-label="Search inventory">
+   <select id="sort" aria-label="Sort">
+    <option value="new">Newest first</option><option value="hi">Price: high to low</option><option value="lo">Price: low to high</option><option value="pl">Most profit made</option><option value="low">Running low first</option>
+   </select>
+   <button class="btn pri" id="addBar" type="button">Add item</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <p class="isum" id="isum"></p>
+  <div class="grid" id="grid"></div>
+ </div></section>
+
+ <section class="band view" id="v-pnl" hidden><div class="wrap grid2">
+  <div class="panel">
+   <div class="ph2"><h2 id="calT">Month</h2>
+    <div class="navb"><button class="btn sm" id="prevM" type="button" aria-label="Previous month">‹</button><button class="btn sm" id="nowM" type="button">Today</button><button class="btn sm" id="nextM" type="button" aria-label="Next month">›</button></div>
+   </div>
+   <div class="mtot" id="mTot"></div>
+   <div class="dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+   <div class="cal" id="cal"></div>
+   <div class="dayd" id="dayD"></div>
+  </div>
+  <div class="side">
+   <div class="panel">
+    <div class="ph2"><div><h2>Running total</h2><div class="leg">Line: total profit · Bars: each day</div></div>
+     <div class="seg" id="rng"><button type="button" data-r="30" aria-pressed="true">30 days</button><button type="button" data-r="90" aria-pressed="false">90 days</button></div>
+    </div>
+    <div class="fig" id="fig"><svg id="ch" role="img" aria-label="Running total and daily profit chart"></svg></div>
+   </div>
+  </div>
+ </div></section>
+
+ <section class="band view" id="v-sold" hidden><div class="wrap">
+  <div class="ph2"><h2 id="soldT">Sold</h2><div class="navb"><button class="btn sm" id="allDays" type="button" hidden>Show all days</button><button class="btn sm" id="copyS" type="button">Copy as spreadsheet</button></div></div>
+  <ul class="rows" id="rows"></ul>
+  <p><button class="btn" id="more" type="button" hidden>Show more</button></p>
+  <div class="foot" id="foot"></div>
+ </div></section>
+
+</main>
+<footer class="band legal"><div class="wrap">GoJewelry is a record-keeping tool. Numbers are estimates from what you enter, not tax, financial or appraisal advice. <button type="button" class="lnk" data-legal="t">Terms of Use</button> · <button type="button" class="lnk" data-legal="p">Privacy</button></div></footer>
+
+<dialog id="dlg" aria-label="Listing"><form id="dform" novalidate></form></dialog>
+<div id="toast" role="status" hidden><span id="tMsg"></span><button type="button" id="tUndo">Undo</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const F0=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const F2=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+const money=v=>{const n=num(v);return (Math.abs(n%1)>.004?F2:F0).format(n)};
+const sgn=v=>(v>0.004?'+':v<-0.004?'−':'')+money(Math.abs(v));
+const cmp=v=>{const a=Math.abs(v),s=a>=1e4?Math.round(a/1e3)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':String(Math.round(a));return (v>0?'+':v<0?'−':'')+s};
+const pct=v=>Math.round(v*100)+'%';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const today=()=>ymd(new Date());
+const fmtD=(s,o={month:'short',day:'numeric'})=>parse(s).toLocaleDateString('en-US',o);
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const CATS=['Rings','Necklaces','Earrings','Bracelets','Pendants','Chains','Watches','Loose stones','Other'];
+
+const pic=i=>i&&i.photo?`<img src="${esc(i.photo)}" alt="" loading="lazy">`:'<span class="nop">No photo</span>';
+
+/*SAMPLE*/
+function sampleData(base){
+ const P=[['Solitaire engagement ring 1.0ct','Rings','14k white gold',2850,5400,3],['Diamond eternity band','Rings','Platinum',1180,2490,5],['Signet ring','Rings','14k yellow gold',310,695,8],['Tennis bracelet 3ctw','Bracelets','14k white gold',1650,3600,4],['Cuban link bracelet 8mm','Bracelets','10k yellow gold',720,1450,6],['Akoya pearl strand 18in','Necklaces','Akoya pearl',260,640,7],['Diamond studs 0.5ctw','Earrings','14k white gold',410,950,12],['Hoop earrings 25mm','Earrings','14k yellow gold',140,349,15],['Sapphire halo pendant','Pendants','14k white gold',380,890,5],['Cross pendant','Pendants','14k yellow gold',95,249,10],['Rope chain 22in','Chains','14k yellow gold',540,1190,9],['Figaro chain 20in','Chains','Sterling silver',22,79,30],['Pre-owned dress watch','Watches','Stainless steel',1900,3250,2],['Loose emerald 1.2ct','Loose stones','Emerald',600,1450,3]];
+ let s=20261204;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const day=n=>{const d=new Date(base);d.setDate(d.getDate()-n);return ymd(d)};
+ const items={},sales={},W=[2,4,7,6,5,5,9,10,5,8,7,9,1,1];
+ P.forEach((p,i)=>{const id='smp-i'+i;items[id]={name:p[0],sku:'JW-'+(1001+i),cat:p[1],metal:p[2],cost:p[3],price:p[4],qty:p[5],low:p[5]>8?4:1,added:day(30+Math.floor(r()*170)),notes:'',sample:true}});
+ const tot=W.reduce((a,b)=>a+b);let k=0;
+ for(let n=44;n>=0;n--){const dt=parse(day(n));if(dt.getDay()===1)continue;const cnt=Math.floor(r()*4)+(dt.getDay()===6?1:0);
+  if(r()<.16){const i=[12,13,3,4][Math.floor(r()*4)],it=items['smp-i'+i];sales['smp-s'+(k++)]={itemId:'smp-i'+i,name:it.name,sku:it.sku,cat:it.cat,qty:1,price:Math.round(it.cost*(.55+r()*.2)),cost:it.cost,date:ymd(dt),at:dt.getTime()+9*36e5,sample:true};continue}
+  for(let j=0;j<cnt;j++){let x=r()*tot,i=0;while((x-=W[i])>0)i++;const it=items['smp-i'+i];const loss=r()<.06;
+   const price=Math.round(loss?it.cost*(.72+r()*.2):it.price*(.82+r()*.18));const qty=it.price<300&&r()<.3?2:1;
+   sales['smp-s'+(k++)]={itemId:'smp-i'+i,name:it.name,sku:it.sku,cat:it.cat,qty,price,cost:it.cost,date:ymd(dt),at:dt.getTime()+(10+j)*36e5,sample:true}}}
+ return {items,sales};
+}
+/*END*/
+
+const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
+const cleanI=d=>({name:String(d.name||'Untitled piece'),sku:String(d.sku||''),cat:CATS.includes(d.cat)?d.cat:'Other',metal:String(d.metal||''),grams:Math.max(0,Math.round(num(d.grams)*100)/100),cost:Math.max(0,num(d.cost)),price:Math.max(0,num(d.price)),qty:Math.max(0,Math.round(num(d.qty))),low:Math.max(0,Math.round(num(d.low??1))),added:/^\d{4}-\d\d-\d\d$/.test(d.added)?d.added:today(),notes:String(d.notes||''),photo:okPhoto(d.photo),at:num(d.at),sample:!!d.sample});
+const cleanS=d=>({itemId:String(d.itemId||''),name:String(d.name||'Item'),sku:String(d.sku||''),cat:String(d.cat||''),qty:Math.max(1,Math.round(num(d.qty))),price:Math.max(0,num(d.price)),cost:Math.max(0,num(d.cost)),date:/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:today(),at:num(d.at),sample:!!d.sample});
+const okD=d=>/^\d{4}-\d\d-\d\d$/.test(d);
+const cleanT=d=>({desc:String(d.desc||'Trade-in'),metal:String(d.metal||''),grams:Math.max(0,num(d.grams)),melt:Math.max(0,num(d.melt)),paid:Math.max(0,num(d.paid)),plan:d.plan==='stock'?'stock':'scrap',itemId:String(d.itemId||''),toward:String(d.toward||''),towardName:String(d.towardName||''),owe:num(d.owe),date:okD(d.date)?d.date:today(),at:num(d.at)});
+const cleanSet=d=>{const o={};for(const k of ['gold','silver','platinum','payout'])o[k]=Math.max(0,num(d[k]));o.updated=okD(d.updated)?d.updated:'';return o};
+
+let items={},sales={},trades={},settings={},mode='loading',db=null,daily={},byItem={};
+const COL={items:[()=>items,cleanI],sales:[()=>sales,cleanS],tradeins:[()=>trades,cleanT],settings:[()=>settings,cleanSet]};
+const S={month:today().slice(0,7),day:null,range:30,shown:30,cat:'',view:'listings'};
+
+/* storage: saved database when available, otherwise this browser */
+const LK='showcase-ledger-v1';
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({items,sales,tradeins:trades,settings}))}catch(e){toast('This browser is out of space for photos')}}
+function startLocal(note){
+ if(mode!=='loading')return;mode='local';
+ let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
+ if(!d)d=sampleData(new Date());
+ items={};sales={};trades={};settings={};
+ for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))COL[c][0]()[k]=COL[c][1](v||{});
+ $('#status').textContent=note||'Saved on this device';
+ renderAll();
+}
+async function put(col,id,data){
+ if(mode==='db')await db.collection(col).doc(id).set(data);
+ else{COL[col][0]()[id]=COL[col][1](data);saveLocal();renderAll()}
+}
+async function del(col,id){
+ if(mode==='db')await db.collection(col).doc(id).delete();
+ else{delete COL[col][0]()[id];saveLocal();renderAll()}
+}
+const fail=e=>toast(e&&e.code==='quota_exceeded'?'Storage is full: remove old sales or photos':'Could not save. Check your access and try again');
+
+(async()=>{
+ const timer=setTimeout(()=>startLocal('Saved ledger is not reachable yet, showing a copy in this browser'),10000);
+ let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
+ if(!d){clearTimeout(timer);startLocal();return}
+ db=d;let gi=false,gs=false;
+ const ready=()=>{if(gi&&gs){clearTimeout(timer);mode='db';$('#status').textContent='Saved automatically';renderAll()}};
+ const err=()=>{clearTimeout(timer);if(mode==='loading')startLocal('Saved ledger unavailable, showing a copy in this browser')};
+ db.collection('items').onSnapshot(sn=>{items={};sn.docs.forEach(x=>items[x.id]=cleanI(x.data()||{}));gi=true;ready()},err);
+ db.collection('sales').onSnapshot(sn=>{sales={};sn.docs.forEach(x=>sales[x.id]=cleanS(x.data()||{}));gs=true;ready()},err);
+ const later=()=>{if(mode==='db')renderAll()};
+ db.collection('tradeins').onSnapshot(sn=>{trades={};sn.docs.forEach(x=>trades[x.id]=cleanT(x.data()||{}));later()},()=>{});
+ db.collection('settings').onSnapshot(sn=>{settings={};sn.docs.forEach(x=>settings[x.id]=cleanSet(x.data()||{}));later()},()=>{});
+})();
+
+let tT=null,tFn=null;
+function toast(msg,undo){$('#tMsg').textContent=msg;tFn=undo||null;$('#tUndo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>$('#toast').hidden=true,7000)}
+$('#tUndo').addEventListener('click',()=>{$('#toast').hidden=true;if(tFn)tFn().catch(fail)});
+
+function derive(){
+ daily={};byItem={};
+ for(const s of Object.values(sales)){
+  const pl=(s.price-s.cost)*s.qty,d=daily[s.date]||(daily[s.date]={pl:0,rev:0,cost:0,n:0,list:[]});
+  d.pl+=pl;d.rev+=s.price*s.qty;d.cost+=s.cost*s.qty;d.n++;d.list.push(s);
+  const b=byItem[s.itemId]||(byItem[s.itemId]={pl:0,u:0,name:s.name});b.pl+=pl;b.u+=s.qty;
+ }
+}
+function renderAll(){derive();hero();listings();cal();draw();sold();if(dlg.open&&curId&&curMode==='view')openView(curId)}
+
+function hero(){
+ const t=today(),y=new Date();y.setDate(y.getDate()-1);
+ const td=daily[t]||{pl:0,rev:0,n:0},yd=daily[ymd(y)]||{pl:0};
+ $('#tLab').textContent="Today's P&L · "+fmtD(t,{weekday:'long',month:'short',day:'numeric'});
+ const big=$('#tPL');big.textContent=sgn(td.pl);big.className='big '+(td.pl>0?'up':td.pl<0?'dn':'');
+ $('#tSub').innerHTML=(td.n?`${td.n} sale${td.n>1?'s':''} · ${money(td.rev)} taken in`:'No sales yet today')+` · yesterday <span class="${yd.pl<0?'dn':'up'}">${sgn(yd.pl)}</span>`;
+ let mp=0;for(const[k,v]of Object.entries(daily))if(k.startsWith(t.slice(0,7)))mp+=v.pl;
+ let cost=0,retail=0,units=0;for(const i of Object.values(items)){cost+=i.cost*i.qty;retail+=i.price*i.qty;units+=i.qty}
+ $('#figs').innerHTML=[['This month',sgn(mp),mp<0?'dn':'up',fmtD(t,{month:'long'})],['Inventory value',money(retail),'',`${units} pieces · cost ${money(cost)}`],['Unsold profit',sgn(retail-cost),'up','at full price']].map(x=>`<div><dt>${x[0]}</dt><dd class="${x[2]}">${x[1]}<small>${esc(x[3])}</small></dd></div>`).join('');
+ $('#cL').textContent=Object.keys(items).length;$('#cS').textContent=Object.keys(sales).length;
+}
+
+/* listings */
+function renderChips(){
+ const n={};Object.values(items).forEach(i=>n[i.cat]=(n[i.cat]||0)+1);
+ $('#chips').innerHTML=[['','All']].concat(CATS.filter(c=>n[c]).map(c=>[c,c])).map(([v,l])=>`<button type="button" class="chip" data-c="${esc(v)}" aria-pressed="${S.cat===v}">${esc(l)}</button>`).join('');
+}
+function listings(){
+ renderChips();
+ const q=$('#q').value.trim().toLowerCase(),so=$('#sort').value,pl=id=>byItem[id]?.pl||0;
+ let r=Object.entries(items).filter(([,i])=>(!S.cat||i.cat===S.cat)&&(!q||(i.name+' '+i.sku+' '+i.metal+' '+i.notes+' '+i.cat).toLowerCase().includes(q)));
+ const f={new:(a,b)=>(b[1].at-a[1].at)||b[1].added.localeCompare(a[1].added),hi:(a,b)=>b[1].price-a[1].price,lo:(a,b)=>a[1].price-b[1].price,pl:(a,b)=>pl(b[0])-pl(a[0]),low:(a,b)=>(a[1].qty-a[1].low)-(b[1].qty-b[1].low)}[so];
+ r.sort((a,b)=>((a[1].qty===0)-(b[1].qty===0))||f(a,b));
+ let units=0;r.forEach(([,i])=>units+=i.qty);
+ $('#isum').textContent=mode==='loading'?'Loading…':`${r.length} item${r.length===1?'':'s'} · ${units} in stock`;
+ const add='';
+ if(mode==='loading'){$('#grid').innerHTML='';return}
+ if(!Object.keys(items).length){$('#grid').innerHTML=add+`<div class="empty" style="grid-column:1/-1">No items yet. Add your first piece, or <button type="button" class="btn sm" data-a="sample">load sample pieces</button></div>`;return}
+ $('#grid').innerHTML=(q||S.cat?'':add)+(r.length?r.map(([id,i])=>{
+  const each=i.price-i.cost,badge=i.qty===0?'<span class="badge out">Sold out</span>':i.qty===1?'<span class="badge">Last one</span>':i.qty<=i.low?`<span class="badge">Only ${i.qty} left</span>`:'';
+  return `<div class="card${i.qty?'':' sold'}"><button type="button" class="open" data-id="${esc(id)}" aria-label="${esc(i.name)}, ${money(i.price)}"><div class="ph">${pic(i)}${badge}</div><div class="pr">${money(i.price)}</div><div class="nm">${esc(i.name)}</div><div class="mk">Cost ${money(i.cost)} · Profit <b class="${each<0?'dn':'up'}">${sgn(each)}</b></div></button><div class="cf"><span>${i.qty} in stock</span>${i.qty?`<button type="button" class="btn sm pri" data-sell="${esc(id)}">Sell</button>`:`<button type="button" class="btn sm" data-restock="${esc(id)}">Restock</button>`}</div></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">No listings match.</div>');
+}
+$('#q').addEventListener('input',listings);$('#sort').addEventListener('input',listings);
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;listings()});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.id)openView(b.dataset.id);else if(b.dataset.sell)openSell(b.dataset.sell);else if(b.dataset.restock)openRestock(b.dataset.restock);else if(b.dataset.a==='add')openItem();else if(b.dataset.a==='sample')loadSample()});
+$('#addTop').addEventListener('click',()=>openItem());$('#addBar').addEventListener('click',()=>openItem());
+
+/* calendar */
+function cal(){
+ const[y,m]=S.month.split('-').map(Number),first=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),t=today();
+ $('#calT').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+ let mx=1,tot=0,n=0,best=null,worst=null;
+ for(let i=1;i<=nd;i++){const k=`${S.month}-${pad(i)}`,v=daily[k];if(v){mx=Math.max(mx,Math.abs(v.pl));tot+=v.pl;n++;if(!best||v.pl>daily[best].pl)best=k;if(!worst||v.pl<daily[worst].pl)worst=k}}
+ $('#mTot').innerHTML=n?`Month <b class="${tot<0?'dn':'up'}">${sgn(tot)}</b> over ${n} selling day${n>1?'s':''} · best ${fmtD(best)} <span class="up">${sgn(daily[best].pl)}</span>${daily[worst].pl<0?` · worst ${fmtD(worst)} <span class="dn">${sgn(daily[worst].pl)}</span>`:''}`:'No sales this month yet';
+ let h='';for(let i=0;i<first.getDay();i++)h+='<span class="d blank"></span>';
+ for(let i=1;i<=nd;i++){const k=`${S.month}-${pad(i)}`,v=daily[k];
+  const c=['d',v?(v.pl>0?'up':v.pl<0?'dn':''):'',k>t?'fut':'',k===t?'now':'',k===S.day?'sel':''].join(' ');
+  h+=`<button type="button" class="${c}" style="--t:${v?Math.round(8+Math.abs(v.pl)/mx*20):0}%" data-d="${k}" aria-label="${fmtD(k)}${v?': '+sgn(v.pl):''}"><span class="dd">${i}</span>${v?`<b class="${v.pl<0?'dn':'up'}">${cmp(v.pl)}</b><small>${v.n} sale${v.n>1?'s':''}</small>`:''}</button>`}
+ $('#cal').innerHTML=h;
+ const k=S.day||t,v=daily[k];
+ $('#dayD').innerHTML=`<h3>${fmtD(k,{weekday:'long',month:'long',day:'numeric'})}</h3>`+(v?`<div>${v.n} sale${v.n>1?'s':''} · took in ${money(v.rev)} · paid ${money(v.cost)} · <b class="${v.pl<0?'dn':'up'}">${sgn(v.pl)}</b></div><ul>${v.list.slice().sort((a,b)=>b.at-a.at).map(s=>`<li><span>${esc(s.name)}${s.qty>1?' ×'+s.qty:''}</span><span class="num ${s.price<s.cost?'dn':'up'}">${sgn((s.price-s.cost)*s.qty)}</span></li>`).join('')}</ul><a href="#sold" class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none" id="seeDay">See these sales</a>`:'<div class="leg">No sales on this day.</div>');
+}
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.day=S.day===b.dataset.d?null:b.dataset.d;S.shown=30;cal();sold()});
+$('#dayD').addEventListener('click',e=>{if(e.target.id==='seeDay'&&!S.day){S.day=today();sold()}});
+const shiftM=n=>{const[y,m]=S.month.split('-').map(Number);S.month=ymd(new Date(y,m-1+n,1)).slice(0,7);cal()};
+$('#prevM').addEventListener('click',()=>shiftM(-1));$('#nextM').addEventListener('click',()=>shiftM(1));
+$('#nowM').addEventListener('click',()=>{S.month=today().slice(0,7);S.day=null;cal();sold()});
+
+/* chart */
+const fig=$('#fig'),svg=$('#ch');
+const nice=v=>{const p=10**Math.floor(Math.log10(v||1)),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};
+function draw(){
+ const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+ const N=S.range,t=parse(today()),days=[];
+ for(let i=N-1;i>=0;i--){const d=new Date(t);d.setDate(t.getDate()-i);const k=ymd(d);days.push([k,(daily[k]||{pl:0}).pl])}
+ let c=0;const cum=days.map(d=>c+=d[1]);
+ const L=W<520?46:58,R=12,T=24,B=26,ih=H-T-B,h1=Math.round(ih*.56),gap=20,h2=ih-h1-gap,st=(W-L-R)/N;
+ const lo=Math.min(0,...cum),step=nice((Math.max(1,...cum)-lo)/3),hi=Math.max(step,Math.ceil(Math.max(1,...cum)/step)*step),lo2=Math.floor(lo/step)*step;
+ const yc=v=>T+h1-(v-lo2)/(hi-lo2)*h1,X=i=>L+st*(i+.5);
+ const bm=Math.max(1,...days.map(d=>Math.abs(d[1]))),b0=T+h1+gap+h2/2,yb=v=>b0-v/bm*(h2/2);
+ let g='';
+ for(let v=lo2;v<=hi+1e-6;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${yc(v)}" y2="${yc(v)}" stroke="var(--line)"/><text x="${L-8}" y="${yc(v)+4}" text-anchor="end">${cmp(v).replace('+','')}</text>`;
+ const pts=cum.map((v,i)=>`${X(i).toFixed(1)},${yc(v).toFixed(1)}`);
+ g+=`<path d="M${X(0)},${yc(0)}L${pts.join('L')}L${X(N-1)},${yc(0)}Z" fill="color-mix(in srgb,var(--ink) 6%,transparent)"/><path d="M${pts.join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+ const lv=cum[N-1];g+=`<circle cx="${X(N-1)}" cy="${yc(lv)}" r="4" fill="var(--ink)"/><text x="${X(N-1)-8}" y="${Math.max(T-6,yc(lv)-12)}" text-anchor="end" style="font-weight:700;fill:var(--ink)">${sgn(lv)}</text>`;
+ g+=`<line x1="${L}" x2="${W-R}" y1="${b0}" y2="${b0}" stroke="var(--line2)"/><text x="${L-8}" y="${b0-h2/2+10}" text-anchor="end">${cmp(bm)}</text><text x="${L-8}" y="${b0+h2/2}" text-anchor="end">${cmp(-bm)}</text>`;
+ const bw=Math.max(1.5,st*.7);
+ days.forEach((d,i)=>{if(!d[1])return;const y=yb(d[1]);g+=`<rect class="b" data-d="${d[0]}" x="${X(i)-bw/2}" y="${Math.min(y,b0)}" width="${bw}" height="${Math.max(1,Math.abs(y-b0))}" rx="${Math.min(2,bw/3)}" fill="${d[1]>0?'var(--up)':'var(--dn)'}"><title>${fmtD(d[0])}: ${sgn(d[1])}</title></rect>`});
+ const ix=W<520?[0,N-1]:[0,Math.floor(N/2),N-1];
+ ix.forEach((i,j)=>g+=`<text x="${j===0?L:j===ix.length-1?W-R:X(i)}" y="${H-6}" text-anchor="${j===0?'start':j===ix.length-1?'end':'middle'}">${i===N-1?'Today':fmtD(days[i][0])}</text>`);
+ svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+svg.addEventListener('click',e=>{const r=e.target.closest('rect[data-d]');if(!r)return;S.day=r.dataset.d;S.month=S.day.slice(0,7);cal();sold()});
+$('#rng').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.range=+b.dataset.r;$('#rng').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+
+/* sold */
+function sold(){
+ let r=Object.entries(sales).sort((a,b)=>b[1].date.localeCompare(a[1].date)||b[1].at-a[1].at);
+ if(S.day)r=r.filter(x=>x[1].date===S.day);
+ const v=S.day&&daily[S.day];
+ $('#soldT').innerHTML=S.day?`Sold on ${fmtD(S.day,{month:'long',day:'numeric'})}${v?` <span class="${v.pl<0?'dn':'up'}">${sgn(v.pl)}</span>`:''}`:'Sold';
+ $('#allDays').hidden=!S.day;
+ let last='';
+ $('#rows').innerHTML=r.length?r.slice(0,S.shown).map(([id,s])=>{const pl=(s.price-s.cost)*s.qty,it=items[s.itemId];
+  return `<li class="row"><div class="th">${pic(it||{cat:s.cat})}</div><div><div class="t">${esc(s.name)}${s.qty>1?' ×'+s.qty:''}</div><div class="s">${fmtD(s.date,{weekday:'short',month:'short',day:'numeric'})} · sold for ${money(s.price*s.qty)} · paid ${money(s.cost*s.qty)}</div></div><div class="v ${pl<0?'dn':'up'}">${sgn(pl)}</div><button type="button" class="x" data-sid="${esc(id)}">Undo sale</button></li>`}).join(''):`<li class="empty">${S.day?'No sales on this day.':'No sales yet. Tap Sell on any item.'}</li>`;
+ $('#more').hidden=r.length<=S.shown;$('#more').textContent=`Show more (${r.length-S.shown} older)`;
+ const ns=Object.values(items).filter(i=>i.sample).length+Object.values(sales).filter(s=>s.sample).length;
+ $('#foot').innerHTML=(ns?`<span>Includes sample pieces and sales so you can see how it works.</span><button class="btn sm" type="button" id="clrS">Remove sample data</button>`:'')+(mode==='local'&&!window.claude?`<span style="flex-basis:100%">Your data is saved on this device only. Save a backup now and then.</span><button class="btn sm" type="button" id="bkD">Save backup</button><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" accept=".json,application/json" id="bkR" hidden></label>`:'');
+}
+$('#more').addEventListener('click',()=>{S.shown+=50;sold()});
+$('#allDays').addEventListener('click',()=>{S.day=null;cal();sold()});
+$('#rows').addEventListener('click',async e=>{const b=e.target.closest('[data-sid]');if(!b)return;const id=b.dataset.sid,s={...sales[id]},it=items[s.itemId]?{...items[s.itemId]}:null;
+ try{await del('sales',id);if(it)await put('items',s.itemId,{...it,qty:it.qty+s.qty});
+  toast(`Sale undone${it?', '+s.qty+' back in stock':''}`,async()=>{await put('sales',id,s);if(it)await put('items',s.itemId,it)})}catch(err){fail(err)}});
+$('#foot').addEventListener('click',async e=>{if(e.target.id!=='bkD')return;
+ const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){try{const name='gojewelry-backup-'+today()+'.json';
+  const r=await C.Plugins.Filesystem.writeFile({path:name,data:JSON.stringify({items,sales,tradeins:trades,settings}),directory:'CACHE',encoding:'utf8'});
+  await C.Plugins.Share.share({title:'GoJewelry backup',url:r.uri})}catch(err){if(!/cancel/i.test(String(err&&err.message)))toast('Backup could not be saved')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items,sales,tradeins:trades,settings})],{type:'application/json'}));a.download='gojewelry-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+$('#foot').addEventListener('change',async e=>{if(e.target.id!=='bkR')return;const f=e.target.files&&e.target.files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.items||!d.sales)throw 0;items={};sales={};trades={};settings={};
+  for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))COL[c][0]()[k]=COL[c][1](v||{});saveLocal();renderAll();toast('Backup restored')}catch(err){toast('That file is not a GoJewelry backup')}});
+$('#foot').addEventListener('click',async e=>{const b=e.target.closest('#clrS');if(!b)return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
+ try{for(const[k,v]of Object.entries(sales))if(v.sample)await del('sales',k);for(const[k,v]of Object.entries(items))if(v.sample)await del('items',k);toast('Sample data removed')}catch(err){fail(err)}});
+async function loadSample(){const d=sampleData(new Date());try{for(const[k,v]of Object.entries(d.items))await put('items',k,v);for(const[k,v]of Object.entries(d.sales))await put('sales',k,v)}catch(err){fail(err)}}
+const csv=rows=>rows.map(r=>r.map(c=>{const s=String(c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
+$('#copyS').addEventListener('click',async()=>{const t=csv([['Date','Item','SKU','Qty','Sold for each','Paid each','Revenue','P&L']].concat(Object.values(sales).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>[s.date,s.name,s.sku,s.qty,s.price,s.cost,s.price*s.qty,(s.price-s.cost)*s.qty])));
+ try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel or Google Sheets')}catch(e){toast('Copy was blocked by the browser')}});
+
+/* views */
+const VIEWS=['listings','pnl','sold'];
+function show(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'listings';S.view=v;
+ VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});draw()}
+addEventListener('hashchange',show);show();
+let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();renderAll()}},60000);
+
+/* dialog */
+const dlg=$('#dlg'),form=$('#dform');let onSave=null,onLive=null,curId=null,curMode='';
+function openDlg(html){form.innerHTML=html;form.oninput=()=>onLive&&onLive();onLive&&onLive();if(!dlg.open)dlg.showModal();form.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>dlg.close()))}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{curId=null;curMode=''});
+form.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;const ok=await onSave();if(ok!==false)dlg.close()});
+const fv=n=>form.elements[n]?form.elements[n].value:'';
+const X='<button type="button" class="xbtn" data-x aria-label="Close">×</button>';
+const head=(t,s)=>`<div class="dh">${X}<h2>${t}</h2>${s?`<p>${s}</p>`:''}</div>`;
+
+function openView(id){
+ const i=items[id];if(!i)return;curId=id;curMode='view';onSave=null;onLive=null;const b=byItem[id]||{u:0,pl:0},each=i.price-i.cost;
+ openDlg(`<div class="dph">${X}${pic(i)}</div><div class="dbody">
+  <div><div class="dprice">${money(i.price)}</div><h2 style="margin-top:6px">${esc(i.name)}</h2></div>
+  <div class="meta">${[i.cat,i.metal,i.grams?i.grams+' g':'',i.sku].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+  <dl class="stats"><div><dt>You paid</dt><dd>${money(i.cost)}</dd></div><div><dt>Profit each</dt><dd class="${each<0?'dn':'up'}">${sgn(each)}</dd></div><div><dt>In stock</dt><dd>${i.qty}</dd></div><div><dt>Sold so far</dt><dd>${b.u} <span class="${b.pl<0?'dn':'up'}" style="font-size:14px">${sgn(b.pl)}</span></dd></div></dl>
+  ${i.notes?`<p style="margin:0">${esc(i.notes)}</p>`:''}
+  ${i.qty?'<button type="button" class="btn pri wide" id="vSell">Mark as sold</button>':'<div class="prev">Sold out. Restock to list it again.</div>'}
+  <button type="button" class="btn wide" id="vIg">Copy info</button>
+  <div class="brow"><button type="button" class="btn" id="vRe">Restock</button><button type="button" class="btn" id="vEd">Edit</button></div></div>`);
+ $('#vIg').addEventListener('click',()=>openCaption(id));
+ if(i.qty)$('#vSell').addEventListener('click',()=>openSell(id));
+ $('#vRe').addEventListener('click',()=>openRestock(id));$('#vEd').addEventListener('click',()=>openItem(id));
+}
+
+function stepper(name,val,max){return `<div class="step"><button type="button" data-st="-1" aria-label="One less">−</button><input name="${name}" id="f-${name}" type="number" inputmode="numeric" min="1" ${max?`max="${max}"`:''} step="1" value="${val}" aria-label="Quantity"><button type="button" data-st="1" aria-label="One more">+</button></div>`}
+form.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const inp=b.parentNode.querySelector('input'),mx=inp.max?+inp.max:1e9;inp.value=Math.min(mx,Math.max(+inp.min||0,Math.round(num(inp.value))+(+b.dataset.st)));onLive&&onLive()});
+
+function openSell(id){
+ const i=items[id];if(!i)return;curId=id;curMode='sell';
+ onLive=()=>{const q=Math.round(num(fv('qty'))),p=num(fv('price')),pl=(p-i.cost)*q,off=i.price?(i.price-p)/i.price:0;
+  $('#pv').innerHTML=q>i.qty?`<b class="dn">You only have ${i.qty}.</b>`:`Profit <b class="${pl<0?'dn':'up'}">${sgn(pl)}</b><br><span class="leg">${off>0.004?pct(off)+' off the tag · ':off<-0.004?pct(-off)+' over the tag · ':''}${i.qty-q} left after this</span>`};
+ onSave=async()=>{const q=Math.round(num(fv('qty'))),p=num(fv('price')),d=fv('date');const bad=fv('price')===''?'Enter what it sold for.':q<1?'Quantity must be at least 1.':q>i.qty?`You only have ${i.qty}.`:!okD(d)?'Pick a valid date.':'';if(bad){$('#pv').innerHTML=`<b class="dn">${bad}</b>`;return false}
+  const cur={...items[id]},sid=newId('s');
+  try{await put('sales',sid,{itemId:id,name:i.name,sku:i.sku,cat:i.cat,qty:q,price:p,cost:i.cost,date:d,at:Date.now()});await put('items',id,{...cur,qty:cur.qty-q});
+   toast(`Sale recorded: ${sgn((p-i.cost)*q)} on ${i.name}`,async()=>{await del('sales',sid);await put('items',id,cur)})}catch(err){fail(err);return false}};
+ openDlg(head('Mark as sold',`${esc(i.name)} · paid ${money(i.cost)} · tag ${money(i.price)}`)+`<div class="dbody">
+  <label class="fl">Sold for, each<input name="price" id="s-price" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}"></label>
+  <div class="fl">How many${stepper('qty',1,i.qty)}</div>
+  <div class="prev" id="pv"></div>
+  <details><summary>Sold on a different day?</summary><label class="fl" style="margin-top:8px">Date<input name="date" id="s-date" type="date" value="${today()}"></label></details>
+  <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Record sale</button></div></div>`);
+ const p=$('#s-price');p.focus();p.select();
+}
+
+function openRestock(id){
+ const i=items[id];if(!i)return;curId=id;curMode='restock';
+ onLive=()=>{const q=Math.round(num(fv('qty'))),c=num(fv('cost')),n=i.qty+q,avg=n?(i.qty*i.cost+q*c)/n:i.cost;
+  $('#pv').innerHTML=`You'll have <b>${n}</b> in stock${q&&c!==i.cost?`<br><span class="leg">New average paid ${money(avg)} each</span>`:''}`};
+ onSave=async()=>{const q=Math.round(num(fv('qty'))),c=num(fv('cost'));if(q<1){$('#pv').innerHTML='<b class="dn">Add at least 1.</b>';return false}const cur={...items[id]},n=cur.qty+q;
+  try{await put('items',id,{...cur,qty:n,cost:Math.round((cur.qty*cur.cost+q*c)/n*100)/100});toast(`Added ${q} to ${i.name}`,()=>put('items',id,cur))}catch(err){fail(err);return false}};
+ openDlg(head('Restock',`${esc(i.name)} · ${i.qty} in stock`)+`<div class="dbody">
+  <div class="fl">How many more${stepper('qty',1)}</div>
+  <label class="fl">Paid each<input name="cost" id="r-cost" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${i.cost}"></label>
+  <div class="prev" id="pv"></div>
+  <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Add to stock</button></div></div>`);
+}
+
+async function shrink(file){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((res,rej)=>{const m=new Image();m.onload=()=>res(m);m.onerror=rej;m.src=url});
+  const sc=Math.min(1,720/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>170000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}return d}
+ finally{URL.revokeObjectURL(url)}
+}
+
+function openItem(id){
+ const i=id?items[id]:{name:'',sku:'',cat:S.cat||'Rings',metal:'',grams:'',cost:'',price:'',qty:1,low:1,notes:'',photo:''};curId=id||null;curMode='item';
+ let photo=i.photo||'';
+ const pickHtml=()=>photo?`<img src="${esc(photo)}" alt="Listing photo">`:'<span><b>+</b>Add photo</span>';
+ onLive=()=>{const c=num(fv('cost')),p=num(fv('price'));$('#pv').innerHTML=fv('price')!==''&&fv('cost')!==''?`Profit <b class="${p<c?'dn':'up'}">${sgn(p-c)}</b> on each one${p?` <span class="leg">(${pct((p-c)/p)} margin)</span>`:''}`:'<span class="leg">Enter price and cost to see profit.</span>'};
+ onSave=async()=>{const n=fv('name').trim();if(!n||fv('cost')===''||fv('price')===''){$('#pv').innerHTML='<b class="dn">Add a name, price and cost.</b>';return false}
+  const base=id?items[id]:{added:today(),at:Date.now()};
+  const d=cleanI({...base,name:n,cat:fv('cat'),cost:fv('cost'),price:fv('price'),qty:fv('qty'),sku:fv('sku').trim(),metal:fv('metal').trim(),grams:fv('grams'),low:fv('low'),notes:fv('notes').trim(),photo});
+  try{await put('items',id||newId('i'),d);toast(id?'Item updated':'Item added')}catch(err){fail(err);return false}};
+ openDlg(head(id?'Edit item':'Add item','')+`<div class="dbody">
+  <label class="pick" id="pick">${pickHtml()}<input type="file" accept="image/*" id="f-photo" aria-label="Photo"></label>
+  ${photo?'<button type="button" class="btn sm" id="rmP" style="justify-self:start">Remove photo</button>':''}
+  <label class="fl">Item name<input name="name" id="f-name" value="${esc(i.name)}" placeholder="e.g. 14k gold hoops" autocomplete="off"></label>
+  <div class="fgrid"><label>Price<input name="price" id="f-price" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${i.price}" placeholder="$"></label>
+  <label>Cost<input name="cost" id="f-cost" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${i.cost}" placeholder="$"></label></div>
+  <div class="prev" id="pv"></div>
+  <div class="fl">Quantity${stepper('qty',i.qty)}</div>
+  <div class="fl">Category<div class="cats">${CATS.map(c=>`<label><input type="radio" name="cat" value="${c}" ${c===i.cat?'checked':''}><span>${c}</span></label>`).join('')}</div></div>
+  <details ${id&&(i.sku||i.metal||i.grams||i.notes)?'open':''}><summary>More details</summary><div class="fgrid">
+   <label>Metal or material<input name="metal" id="f-metal" list="metals" value="${esc(i.metal)}"><datalist id="metals"><option>14k yellow gold</option><option>14k white gold</option><option>18k yellow gold</option><option>10k yellow gold</option><option>Platinum</option><option>Sterling silver</option><option>Rose gold</option></datalist></label>
+   <label>Weight (grams)<input name="grams" id="f-grams" type="number" inputmode="decimal" min="0" step="0.01" value="${i.grams||''}"></label>
+   <label>SKU or tag no.<input name="sku" id="f-sku" value="${esc(i.sku)}"></label>
+   <label>Warn me at<input name="low" id="f-low" type="number" inputmode="numeric" min="0" step="1" value="${i.low}"></label>
+   <label class="w">Notes<textarea name="notes" id="f-notes" rows="2">${esc(i.notes)}</textarea></label></div></details>
+  <div class="dfoot">${id?'<button class="btn del sp" type="button" id="dd">Delete item</button>':''}<button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">${id?'Save':'Add item'}</button></div></div>`);
+ const fileIn=$('#f-photo');
+ fileIn.addEventListener('change',async()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;try{photo=await shrink(f);$('#pick').querySelector('span,img')?.remove();$('#pick').insertAdjacentHTML('afterbegin',pickHtml())}catch(e){toast('That photo could not be read. Try a JPG or PNG')}});
+ if($('#rmP'))$('#rmP').addEventListener('click',e=>{photo='';e.target.remove();$('#pick').querySelector('img')?.remove();$('#pick').insertAdjacentHTML('afterbegin',pickHtml())});
+ if(id)$('#dd').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
+  const keep={...items[id]};dlg.close();try{await del('items',id);toast('Listing deleted. Its sales stay in your history',()=>put('items',id,keep))}catch(err){fail(err)}});
+ if(!id)$('#f-name').focus();
+}
+
+/* copy info */
+const CK='gojewelry-copy-style';
+const STYLES=[['bul','Bullets'],['sl','Slashes'],['ln','Lines'],['sp','Spaces']];
+const getStyle=()=>{try{const v=localStorage.getItem(CK);return STYLES.some(x=>x[0]===v)?v:'bul'}catch(e){return 'bul'}};
+function infoText(i,st){
+ const N=i.name.toUpperCase(),F=[['Metal',i.metal],['Weight',i.grams?i.grams+' g':''],['Price',money(i.price)]].filter(x=>x[1]),V=F.map(x=>x[1]);
+ if(st==='sl')return N+'\n\n'+V.join(' / ');
+ if(st==='ln')return [N,'———————————————',...F.map(x=>x[0]+': '+x[1])].join('\n');
+ if(st==='sp')return [N,...V].join('\n\n');
+ return [N,'',...F.map(x=>'• '+x[0]+': '+x[1])].join('\n');
+}
+async function copyText(t,ta){try{await navigator.clipboard.writeText(t);return true}catch(e){try{ta.focus();ta.select();return document.execCommand('copy')}catch(e2){return false}}}
+async function sharePhoto(i){
+ const C=window.Capacitor;
+ if(C&&C.isNativePlatform&&C.isNativePlatform()){const r=await C.Plugins.Filesystem.writeFile({path:'gojewelry-photo.jpg',data:i.photo.split(',')[1],directory:'CACHE'});await C.Plugins.Share.share({url:r.uri});return}
+ const b=await (await fetch(i.photo)).blob(),f=new File([b],'gojewelry.jpg',{type:b.type||'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]});
+ throw new Error('noshare');
+}
+function openCaption(id){
+ const i=items[id];if(!i)return;curId=id;curMode='caption';onSave=null;onLive=null;
+ const canPhoto=!!i.photo&&!window.claude;let st=getStyle();
+ openDlg(head('Copy info',esc(i.name))+`<div class="dbody">
+  <div class="fl">Style<div class="seg" id="capSt" style="align-self:start">${STYLES.map(([k,l])=>`<button type="button" data-st2="${k}" aria-pressed="${k===st}">${l}</button>`).join('')}</div></div>
+  <label class="fl">Text<textarea id="cap" rows="10" style="font-size:15px;line-height:1.45"></textarea></label>
+  <div class="dfoot"><button class="btn" type="button" data-x>Close</button>${canPhoto?'<button class="btn" type="button" id="capPh">Share photo</button>':''}<button class="btn pri" type="button" id="capCp">Copy</button></div></div>`);
+ const ta=$('#cap');ta.value=infoText(i,st);
+ $('#capSt').addEventListener('click',e=>{const b=e.target.closest('[data-st2]');if(!b)return;st=b.dataset.st2;try{localStorage.setItem(CK,st)}catch(x){}
+  $('#capSt').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));ta.value=infoText(i,st)});
+ $('#capCp').addEventListener('click',async()=>{toast(await copyText(ta.value,ta)?'Copied. Paste it anywhere':'Copy was blocked. Select the text and copy it')});
+ if(canPhoto)$('#capPh').addEventListener('click',async()=>{await copyText(ta.value,ta);try{await sharePhoto(i);toast('Info copied. Paste it with your photo')}catch(e){if(!/abort|cancel/i.test(String(e&&(e.name+e.message))))toast('Sharing isn’t available here. Info is copied')}});
+}
+
+/* legal */
+const LEGAL={t:['Terms of Use',"\u003ch3>1. Agreement\u003c/h3>\u003cp>By using GoJewelry (the \"App\") you agree to these Terms. If you do not agree, do not use the App.\u003c/p>\n\u003ch3>2. What the App is\u003c/h3>\u003cp>The App is a record-keeping tool for tracking inventory, sales and profit. It is provided for your convenience only.\u003c/p>\n\u003ch3>3. Not professional advice\u003c/h3>\u003cp>Nothing in the App is financial, tax, accounting, legal, appraisal or investment advice. Figures shown (including profit, loss and inventory value) are estimates based on what you enter and may be wrong. Check important numbers yourself and talk to a qualified professional before relying on them.\u003c/p>\n\u003ch3>4. Your data\u003c/h3>\u003cp>Your data is stored on your device (or, in the Claude version, in your own Claude account). You are responsible for what you enter and for keeping backups. We are not responsible for lost, deleted or incorrect data, including data lost when the App or browser data is deleted.\u003c/p>\n\u003ch3>5. No warranty\u003c/h3>\u003cp>THE APP IS PROVIDED \"AS IS\" AND \"AS AVAILABLE\", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE APP WILL BE ERROR-FREE OR UNINTERRUPTED.\u003c/p>\n\u003ch3>6. Limitation of liability\u003c/h3>\u003cp>TO THE FULLEST EXTENT ALLOWED BY LAW, WE ARE NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, DATA OR BUSINESS, ARISING FROM YOUR USE OF THE APP. OUR TOTAL LIABILITY FOR ANY CLAIM IS LIMITED TO THE AMOUNT YOU PAID FOR THE APP IN THE 12 MONTHS BEFORE THE CLAIM, OR $10 IF YOU PAID NOTHING.\u003c/p>\n\u003ch3>7. Your responsibility\u003c/h3>\u003cp>You agree to use the App lawfully, and you are responsible for your own business decisions, prices, taxes and records. You agree to hold us harmless from claims arising from how you use the App.\u003c/p>\n\u003ch3>8. Changes\u003c/h3>\u003cp>We may update the App or these Terms at any time. Continuing to use the App means you accept the updated Terms.\u003c/p>\n\u003ch3>9. Apple\u003c/h3>\u003cp>If you got the App from the Apple App Store, Apple's Standard End User License Agreement also applies. Apple is not responsible for the App or its support.\u003c/p>\n"],p:['Privacy',"\u003ch3>Your data stays with you\u003c/h3>\u003cp>GoJewelry does not collect, sell or share your personal data. Items, photos and sales you enter are saved on your own device (in the Claude version, in your own Claude account). The app has no ads, analytics or tracking.\u003c/p>\u003ch3>Photos and camera\u003c/h3>\u003cp>The app asks for photo or camera access only so you can add pictures of your pieces. Those photos stay on your device.\u003c/p>\u003ch3>Deleting data\u003c/h3>\u003cp>Deleting the app or clearing your browser data deletes your data. Use Save backup to keep a copy.\u003c/p>"]};
+const TK='gojewelry-terms-v1';
+function openLegal(k){curId=null;curMode='legal';onSave=null;onLive=null;openDlg(head(LEGAL[k][0],'')+`<div class="dbody legtxt">${LEGAL[k][1]}<div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(b){e.preventDefault();openLegal(b.dataset.legal)}});
+function askTerms(){let ok=false;try{ok=localStorage.getItem(TK)==='1'}catch(e){}if(ok||dlg.open)return;curId=null;curMode='terms';onLive=null;
+ onSave=async()=>{try{localStorage.setItem(TK,'1')}catch(e){}};
+ openDlg(head('Welcome to GoJewelry','')+`<div class="dbody legtxt"><p>GoJewelry helps you track inventory, sales and daily profit.</p><p>Numbers in the app are estimates based on what you enter. They are not tax, financial or appraisal advice, and your data is your responsibility, so keep backups.</p><p>By tapping Agree you accept the <button type="button" class="lnk" data-legal="t">Terms of Use</button> and <button type="button" class="lnk" data-legal="p">Privacy Policy</button>.</p><div class="dfoot"><button class="btn pri wide" type="submit">Agree and continue</button></div></div>`)}
+dlg.addEventListener('close',()=>setTimeout(askTerms,50));
+setTimeout(askTerms,300);
+renderAll();
+}
+</script>
+</body>
+</html>
