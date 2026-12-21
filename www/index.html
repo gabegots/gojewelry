@@ -42,9 +42,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* header */
 .vel{background:#000;color:#fff;padding-block:20px 26px;border-bottom:1px solid #262626}
 .vel .up{color:#4ade80}.vel .dn{color:#f87171}
+.topb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0}
+.btn.gopro{background:linear-gradient(135deg,#f6e3a1,#d9ae4c 55%,#b8882c);color:#1a1205;border-color:#d9ae4c;font-weight:700}
+.btn.gopro span{font-size:.9em}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+@media(max-width:600px){.top{flex-wrap:nowrap;align-items:flex-start}.top>div:first-child{min-width:0}.btn.gopro{min-height:40px;padding:0 14px}}
 .sub{margin:4px 0 0;color:#a3a3a3;font-size:14px}
-.planb{max-width:100%;white-space:normal;text-align:left;line-height:1.3;padding:5px 12px;margin-top:8px;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid #525252;background:transparent;color:#e5e5e5;font-size:13px;font-weight:600}
+.planb{max-width:100%;white-space:normal;text-align:left;line-height:1.3;padding:5px 12px;margin-top:8px;min-height:30px;padding:4px 12px;border-radius:16px;border:1px solid #525252;background:transparent;color:#e5e5e5;font-size:13px;font-weight:600}
 .pros{margin:0;padding-left:20px;display:grid;gap:6px}.fine{font-size:12px;color:var(--mut);line-height:1.45;margin:0}
 .pw-top{background:#0a0a0a;color:#fff;padding:30px 22px 24px;text-align:center;position:relative;background-image:radial-gradient(260px 180px at 50% 0%,rgba(201,162,77,.28),transparent 70%)}
 .pw-top svg{width:58px;height:74px;display:block;margin:0 auto 10px}
@@ -227,7 +231,7 @@ details .fgrid{margin-top:10px}
  <div class="wrap">
   <div class="top">
    <div><h1>GoJewelry</h1><p class="sub" id="status">Opening your ledger…</p><button type="button" class="planb" id="plan" hidden></button></div>
-   <button class="btn gold" id="addTop" type="button">Add item</button>
+   <div class="topb"><button class="btn gopro" id="goPro" type="button" hidden><span>★</span> Go Pro</button><button class="btn gold" id="addTop" type="button">Add item</button></div>
   </div>
   <div class="hero">
    <div>
@@ -646,8 +650,8 @@ function setPro(v){pro=!!v;try{localStorage.setItem(PK,pro?'1':'0')}catch(e){}re
 function used(){const d=new Date(),m=new Date(d.getFullYear(),d.getMonth(),1).getTime();let a=0,s=0;
  for(const i of Object.values(items))if(!i.sample&&i.at>=m)a++;for(const x of Object.values(sales))if(!x.sample&&x.at>=m)s++;return{a,s}}
 function canAdd(k){if(pro)return true;if(used()[k]<FREE)return true;openPro(k);return false}
-function renderPlan(){const b=$('#plan');if(!b)return;b.hidden=mode==='loading';
- if(pro){b.textContent='GoJewelry Pro';return}const u=used();b.textContent=`Free · ${Math.min(u.a,FREE)}/${FREE} pieces · ${Math.min(u.s,FREE)}/${FREE} sales · Go Pro`}
+function renderPlan(){const b=$('#plan'),g=$('#goPro');if(!b)return;b.hidden=mode==='loading';if(g)g.hidden=pro||mode==='loading';
+ if(pro){b.textContent='GoJewelry Pro ✓';return}const u=used();b.textContent=`Free plan · ${Math.min(u.a,FREE)}/${FREE} pieces · ${Math.min(u.s,FREE)}/${FREE} sales this month`}
 async function checkPro(){const P=IAP();if(!P)return;try{const r=await P.getPurchases(),now=Date.now(),ids=Object.values(PIDS);
  setPro((r.purchases||[]).some(t=>ids.includes(t.productIdentifier)&&(t.isActive===true||(t.expirationDate&&Date.parse(t.expirationDate)>now))))}catch(e){}}
 async function loadProds(){const P=IAP();if(!P||prods.m)return;try{const r=await P.getProducts({productIdentifiers:Object.values(PIDS),productType:'subs'});
@@ -695,7 +699,7 @@ let pwSeen=false;async function openPro(k){pwSeen=true;curId=null;curMode='pro';
   form.querySelectorAll('[data-pl]').forEach(b=>b.addEventListener('click',()=>{sel=b.dataset.pl;draw()}));
   $('#pBuy').addEventListener('click',()=>buy(sel));$('#pR').addEventListener('click',restore)};
  draw();if(IAP()&&!prods.m){await loadProds();if(dlg.open&&curMode==='pro')draw()}}
-$('#plan').addEventListener('click',()=>openPro(''));
+$('#plan').addEventListener('click',()=>openPro(''));$('#goPro').addEventListener('click',()=>openPro(''));
 (async()=>{await new Promise(r=>setTimeout(r,15000));await checkPro();
  while(!pro&&(dlg.open||mode==='loading'||document.hidden))await new Promise(r=>setTimeout(r,3000));
  if(!pro&&!pwSeen)openPro('')})();
