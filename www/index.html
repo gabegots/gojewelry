@@ -46,6 +46,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sub{margin:4px 0 0;color:#a3a3a3;font-size:14px}
 .planb{max-width:100%;white-space:normal;text-align:left;line-height:1.3;padding:5px 12px;margin-top:8px;min-height:30px;padding:0 12px;border-radius:999px;border:1px solid #525252;background:transparent;color:#e5e5e5;font-size:13px;font-weight:600}
 .pros{margin:0;padding-left:20px;display:grid;gap:6px}.fine{font-size:12px;color:var(--mut);line-height:1.45;margin:0}
+.pw-top{background:#0a0a0a;color:#fff;padding:30px 22px 24px;text-align:center;position:relative;background-image:radial-gradient(260px 180px at 50% 0%,rgba(201,162,77,.28),transparent 70%)}
+.pw-top svg{width:58px;height:74px;display:block;margin:0 auto 10px}
+.pw-k{font-size:14px;color:#cfcfcf;margin:0 0 4px}
+.pw-t{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:0;line-height:1.05}
+.pw-t span{background:linear-gradient(100deg,#f5e3b3,#c9a24d 60%,#9a7630);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pw-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.pw-list li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-size:15px;line-height:1.35}
+.pw-list li i{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-style:normal;font-size:13px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.pw-list b{display:block;font-size:16px}
+.pw-list small{color:var(--mut);font-size:14px}
+.pw-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pw-plan{position:relative;text-align:left;border:2px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);padding:14px 12px 12px;min-height:0;display:grid;gap:2px}
+.pw-plan[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.pw-plan .nm{font-size:14px;font-weight:700}
+.pw-plan .pr{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.pw-plan .pr small{font-size:13px;font-weight:600;color:var(--mut)}
+.pw-plan .nt{font-size:13px;color:var(--mut)}
+.pw-tag{position:absolute;top:-11px;right:10px;background:#c9a24d;color:#000;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:99px}
+.pw-cta{min-height:54px;font-size:17px;border-radius:10px}
+.pw-sub{text-align:center;font-size:13px;color:var(--mut);margin:-6px 0 0}
+.pw-links{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.pw-links .linkb{color:var(--mut)}
+.pw-top .xbtn{background:transparent;border-color:#444;color:#fff}
 .linkb{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-size:inherit;min-height:0}
 .hero{display:flex;flex-wrap:wrap;gap:16px 48px;align-items:flex-end;margin-top:22px}
 .lab{font-size:14px;color:#a3a3a3}
@@ -655,15 +678,33 @@ async function restore(){const P=IAP();if(!P){toast('Restore works in the GoJewe
 async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
  if(pro){openDlg(head('GoJewelry Pro','You have unlimited pieces and sales.')+`<div class="dbody"><button type="button" class="btn wide" id="pMan">Manage subscription</button><div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`);
   $('#pMan').addEventListener('click',async()=>{const P=IAP();if(P)try{await P.manageSubscriptions()}catch(e){}else toast('Manage it in your Apple ID settings')});return}
- const draw=()=>{const u=used(),m=prods.m,y=prods.y,mp=m?m.priceString:'$10.99',yp=y?y.priceString:'$49.99',sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:10.99)))*100),trial=!m||m.introductoryPrice;
-  openDlg(head('GoJewelry Pro',k==='a'?`You've added ${FREE} pieces this month.`:k==='s'?`You've recorded ${FREE} sales this month.`:'Track without limits.')+`<div class="dbody">
-  <ul class="pros"><li>Unlimited pieces and sales every month</li><li>Everything else in GoJewelry stays the same</li><li>Free plan: ${FREE} new pieces and ${FREE} sales a month (used this month: ${u.a} pieces, ${u.s} sales)</li></ul>
-  <button type="button" class="btn pri wide" id="pM">${trial?'7 days free, then ':'Monthly · '}${esc(mp)}/mo</button>
-  <button type="button" class="btn wide" id="pY">Yearly · ${esc(yp)}/yr${sv>=5?` · save ${sv}%`:''}</button>
-  <button type="button" class="btn wide" id="pR">Restore purchases</button>
-  <p class="fine">Payment is charged to your Apple ID. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Any free trial turns into a paid subscription unless cancelled 24 hours before it ends. Manage or cancel anytime in your Apple ID settings. <button type="button" class="linkb" data-legal="t">Terms of Use</button> · <button type="button" class="linkb" data-legal="p">Privacy Policy</button></p>
-  <div class="dfoot"><button class="btn" type="button" data-x>Not now</button></div></div>`);
-  $('#pM').addEventListener('click',()=>buy('m'));$('#pY').addEventListener('click',()=>buy('y'));$('#pR').addEventListener('click',restore)};
+ let sel=null;
+ const draw=()=>{const m=prods.m,y=prods.y,mp=m?m.priceString:'$10.99',yp=y?y.priceString:'$49.99',
+  sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:10.99)))*100),trial=!m||!!m.introductoryPrice;
+  let per='$4.16';try{if(y&&y.currencyCode)per=new Intl.NumberFormat(undefined,{style:'currency',currency:y.currencyCode}).format(Math.floor(y.price/12*100)/100)}catch(e){}
+  if(!sel)sel=trial?'m':'y';
+  const kick=k==='a'?`That's ${FREE} pieces this month.`:k==='s'?`That's ${FREE} sales this month. Nice work.`:'Your whole case. No limits.';
+  const cta=sel==='m'?(trial?'Try it free for 7 days':`Get Pro for ${esc(mp)}/month`):`Get Pro for ${esc(yp)}/year`;
+  const sub=sel==='m'?(trial?`Then ${esc(mp)}/month. Cancel anytime.`:'Cancel anytime.'):`That's ${esc(per)} a month. Cancel anytime.`;
+  openDlg(`<div class="pw-top">${X}<svg viewBox="220 150 580 740" aria-hidden="true"><defs><linearGradient id="pwg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeec4"/><stop offset=".4" stop-color="#e3be62"/><stop offset=".75" stop-color="#b8882c"/><stop offset="1" stop-color="#f0d48a"/></linearGradient></defs><path d="M703.5,429.3 A250,250 0 1 0 762,590 L590,590" fill="none" stroke="url(#pwg)" stroke-width="64"/><polygon points="440,168 584,168 642,226 512,338 382,226" fill="#eef4f7"/></svg>
+   <p class="pw-k">${kick}</p><h2 class="pw-t">GoJewelry <span>Pro</span></h2></div>
+  <div class="dbody">
+   <ul class="pw-list">
+    <li><i>✓</i><span><b>Unlimited pieces</b><small>Add your whole case, not just ${FREE}.</small></span></li>
+    <li><i>✓</i><span><b>Unlimited sales</b><small>Ring up every sale, all month long.</small></span></li>
+    <li><i>✓</i><span><b>Nothing new to learn</b><small>Same app. The monthly cap just goes away.</small></span></li>
+   </ul>
+   <div class="pw-plans">
+    <button type="button" class="pw-plan" data-pl="m" aria-pressed="${sel==='m'}">${trial?'<span class="pw-tag">7 days free</span>':''}<span class="nm">Monthly</span><span class="pr">${esc(mp)}<small> /mo</small></span><span class="nt">${trial?'First week free':'Billed monthly'}</span></button>
+    <button type="button" class="pw-plan" data-pl="y" aria-pressed="${sel==='y'}">${sv>=5?`<span class="pw-tag">Save ${sv}%</span>`:''}<span class="nm">Yearly</span><span class="pr">${esc(yp)}<small> /yr</small></span><span class="nt">Just ${esc(per)} a month</span></button>
+   </div>
+   <button type="button" class="btn pri wide pw-cta" id="pBuy">${cta}</button>
+   <p class="pw-sub">${sub}</p>
+   <div class="pw-links"><button type="button" class="linkb" id="pR">Restore purchases</button><button type="button" class="linkb" data-legal="t">Terms of Use</button><button type="button" class="linkb" data-legal="p">Privacy Policy</button><button type="button" class="linkb" data-x>Not now</button></div>
+   <p class="fine">Payment is charged to your Apple ID. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Any free trial turns into a paid subscription unless cancelled 24 hours before it ends. Manage or cancel anytime in your Apple ID settings.</p>
+  </div>`);
+  form.querySelectorAll('[data-pl]').forEach(b=>b.addEventListener('click',()=>{sel=b.dataset.pl;draw()}));
+  $('#pBuy').addEventListener('click',()=>buy(sel));$('#pR').addEventListener('click',restore)};
  draw();if(IAP()&&!prods.m){await loadProds();if(dlg.open&&curMode==='pro')draw()}}
 $('#plan').addEventListener('click',()=>openPro(''));
 checkPro();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPro()});
