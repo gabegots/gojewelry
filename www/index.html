@@ -680,7 +680,7 @@ async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
   $('#pMan').addEventListener('click',async()=>{const P=IAP();if(P)try{await P.manageSubscriptions()}catch(e){}else toast('Manage it in your Apple ID settings')});return}
  let sel=null;
  const draw=()=>{const m=prods.m,y=prods.y,mp=m?m.priceString:'$9.99',yp=y?y.priceString:'$49.99',
-  sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:9.99)))*100),trial=!m||!!m.introductoryPrice;
+  sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:9.99)))*100),trial=!!(m&&m.introductoryPrice);
   let per='$4.16';try{if(y&&y.currencyCode)per=new Intl.NumberFormat(undefined,{style:'currency',currency:y.currencyCode}).format(Math.floor(y.price/12*100)/100)}catch(e){}
   if(!sel)sel=trial?'m':'y';
   const kick=k==='a'?`That's ${FREE} pieces this month.`:k==='s'?`That's ${FREE} sales this month. Nice work.`:'Your whole case. No limits.';
@@ -701,7 +701,7 @@ async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
    <button type="button" class="btn pri wide pw-cta" id="pBuy">${cta}</button>
    <p class="pw-sub">${sub}</p>
    <div class="pw-links"><button type="button" class="linkb" id="pR">Restore purchases</button><button type="button" class="linkb" data-legal="t">Terms of Use</button><button type="button" class="linkb" data-legal="p">Privacy Policy</button><button type="button" class="linkb" data-x>Not now</button></div>
-   <p class="fine">Payment is charged to your Apple ID. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Any free trial turns into a paid subscription unless cancelled 24 hours before it ends. Manage or cancel anytime in your Apple ID settings.</p>
+   <p class="fine">Payment is charged to your Apple ID. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your Apple ID settings.</p>
   </div>`);
   form.querySelectorAll('[data-pl]').forEach(b=>b.addEventListener('click',()=>{sel=b.dataset.pl;draw()}));
   $('#pBuy').addEventListener('click',()=>buy(sel));$('#pR').addEventListener('click',restore)};
