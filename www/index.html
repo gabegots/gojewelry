@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>GoJewelry</title>
 <meta name="description" content="Inventory, daily profit and loss, and trade-in calculator for jewelers.">
 <meta name="theme-color" content="#000000">
@@ -120,6 +120,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .mtot{font-size:14px;color:var(--mut);margin:-4px 0 12px}
 .mtot b{font-size:17px}
 #mTot b,#mTot span,#dayD b,.num{white-space:nowrap}
+html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow{font-size:13px;color:var(--mut);text-align:center;margin-bottom:6px}
 .d{aspect-ratio:1/.92;min-height:52px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;overflow:hidden}
@@ -625,7 +626,7 @@ function openCaption(id){
  const canPhoto=!!i.photo&&!window.claude;let st=getStyle();
  openDlg(head('Copy info',esc(i.name))+`<div class="dbody">
   <div class="fl">Style<div class="seg" id="capSt" style="align-self:start">${STYLES.map(([k,l])=>`<button type="button" data-st2="${k}" aria-pressed="${k===st}">${l}</button>`).join('')}</div></div>
-  <label class="fl">Text<textarea id="cap" rows="10" style="font-size:15px;line-height:1.45"></textarea></label>
+  <label class="fl">Text<textarea id="cap" rows="10" style="font-size:16px;line-height:1.45"></textarea></label>
   <div class="dfoot"><button class="btn" type="button" data-x>Close</button>${canPhoto?'<button class="btn" type="button" id="capPh">Share photo</button>':''}<button class="btn pri" type="button" id="capCp">Copy</button></div></div>`);
  const ta=$('#cap');ta.value=infoText(i,st);
  $('#capSt').addEventListener('click',e=>{const b=e.target.closest('[data-st2]');if(!b)return;st=b.dataset.st2;try{localStorage.setItem(CK,st)}catch(x){}
@@ -651,9 +652,16 @@ async function checkPro(){const P=IAP();if(!P)return;try{const r=await P.getPurc
  setPro((r.purchases||[]).some(t=>ids.includes(t.productIdentifier)&&(t.isActive===true||(t.expirationDate&&Date.parse(t.expirationDate)>now))))}catch(e){}}
 async function loadProds(){const P=IAP();if(!P||prods.m)return;try{const r=await P.getProducts({productIdentifiers:Object.values(PIDS),productType:'subs'});
  for(const x of r.products||[])for(const k in PIDS)if(PIDS[k]===x.identifier)prods[k]=x}catch(e){}}
+let buying=false;
 async function buy(k){const P=IAP();if(!P){toast('Subscriptions are available in the GoJewelry iPhone app');return}
- try{const t=await P.purchaseProduct({productIdentifier:PIDS[k],productType:'subs'});if(t&&t.productIdentifier)setPro(true);await checkPro();
-  if(pro){dlg.close();toast('Welcome to GoJewelry Pro')}}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('Purchase did not go through. Try again.')}}
+ if(buying)return;buying=true;const btn=$('#pBuy'),txt=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Opening App Store…'}
+ try{const t=await P.purchaseProduct({productIdentifier:PIDS[k],productType:'subs',quantity:1});if(t&&(t.productIdentifier||t.transactionId))setPro(true);await checkPro();
+  if(pro){dlg.close();toast('Welcome to GoJewelry Pro')}}
+ catch(e){const m=String(e&&(e.message||e.errorMessage)||e||'');
+  if(/cancel/i.test(m)){}else if(/cannot find product|not found/i.test(m))toast('Pro is not available from the App Store yet. Please try again later. ('+m+')');
+  else if(/pending/i.test(m))toast('Purchase is waiting for approval. Pro turns on once it goes through.');
+  else toast('Purchase did not go through: '+(m||'unknown error'))}
+ finally{buying=false;if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=txt}}}
 async function restore(){const P=IAP();if(!P){toast('Restore works in the GoJewelry iPhone app');return}
  try{await P.restorePurchases()}catch(e){}await checkPro();toast(pro?'GoJewelry Pro restored':'No active subscription found for this Apple ID');if(pro)dlg.close()}
 let pwSeen=false;async function openPro(k){pwSeen=true;curId=null;curMode='pro';onSave=null;onLive=null;
