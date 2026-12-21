@@ -27,6 +27,11 @@ workflows:
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
           xcode-project use-profiles
+      - name: Check scene setup
+        script: |
+          echo "Building commit $(git rev-parse --short HEAD)"
+          plutil -extract UIApplicationSceneManifest xml1 -o - ios/App/App/Info.plist >/dev/null || { echo "Info.plist has no UIApplicationSceneManifest: app would crash on iOS 27"; exit 1; }
+          echo "Scene manifest present"
       - name: Build
         script: |
           if ! xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App --archive-xcargs "IPHONEOS_DEPLOYMENT_TARGET=15.0"; then
@@ -36,6 +41,10 @@ workflows:
             tail -n 80 /tmp/xcodebuild_logs/*.log
             exit 1
           fi
+          IPA=$(ls build/ios/ipa/*.ipa | head -1)
+          rm -rf /tmp/ipacheck && mkdir /tmp/ipacheck && unzip -q "$IPA" -d /tmp/ipacheck
+          plutil -extract UIApplicationSceneManifest xml1 -o - /tmp/ipacheck/Payload/App.app/Info.plist >/dev/null || { echo "Built app is missing the scene manifest"; exit 1; }
+          echo "Built app has the scene manifest (commit $(git rev-parse --short HEAD))"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
