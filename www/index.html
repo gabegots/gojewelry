@@ -679,8 +679,8 @@ async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
  if(pro){openDlg(head('GoJewelry Pro','You have unlimited pieces and sales.')+`<div class="dbody"><button type="button" class="btn wide" id="pMan">Manage subscription</button><div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`);
   $('#pMan').addEventListener('click',async()=>{const P=IAP();if(P)try{await P.manageSubscriptions()}catch(e){}else toast('Manage it in your Apple ID settings')});return}
  let sel=null;
- const draw=()=>{const m=prods.m,y=prods.y,mp=m?m.priceString:'$10.99',yp=y?y.priceString:'$49.99',
-  sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:10.99)))*100),trial=!m||!!m.introductoryPrice;
+ const draw=()=>{const m=prods.m,y=prods.y,mp=m?m.priceString:'$9.99',yp=y?y.priceString:'$49.99',
+  sv=Math.round((1-(y?y.price:49.99)/(12*(m?m.price:9.99)))*100),trial=!m||!!m.introductoryPrice;
   let per='$4.16';try{if(y&&y.currencyCode)per=new Intl.NumberFormat(undefined,{style:'currency',currency:y.currencyCode}).format(Math.floor(y.price/12*100)/100)}catch(e){}
   if(!sel)sel=trial?'m':'y';
   const kick=k==='a'?`That's ${FREE} pieces this month.`:k==='s'?`That's ${FREE} sales this month. Nice work.`:'Your whole case. No limits.';
