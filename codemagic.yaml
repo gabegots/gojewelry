@@ -29,7 +29,7 @@ workflows:
           xcode-project use-profiles
       - name: Build
         script: |
-          if ! xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App; then
+          if ! xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App --archive-xcargs "IPHONEOS_DEPLOYMENT_TARGET=15.0"; then
             echo "===== Xcode errors ====="
             grep -hE "error:|fatal error|Undefined symbol|failed with" /tmp/xcodebuild_logs/*.log | sort -u | head -60
             echo "===== End of Xcode log ====="
