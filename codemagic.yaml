@@ -28,9 +28,17 @@ workflows:
           keychain add-certificates
           xcode-project use-profiles
       - name: Build
-        script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+        script: |
+          if ! xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App; then
+            echo "===== Xcode errors ====="
+            grep -hE "error:|fatal error|Undefined symbol|failed with" /tmp/xcodebuild_logs/*.log | sort -u | head -60
+            echo "===== End of Xcode log ====="
+            tail -n 80 /tmp/xcodebuild_logs/*.log
+            exit 1
+          fi
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         api_key: $APP_STORE_CONNECT_PRIVATE_KEY
