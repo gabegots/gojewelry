@@ -312,22 +312,6 @@ const CATS=['Rings','Necklaces','Earrings','Bracelets','Pendants','Chains','Watc
 
 const pic=i=>i&&i.photo?`<img src="${esc(i.photo)}" alt="" loading="lazy">`:'<span class="nop">No photo</span>';
 
-/*SAMPLE*/
-function sampleData(base){
- const P=[['Solitaire engagement ring 1.0ct','Rings','14k white gold',2850,5400,3],['Diamond eternity band','Rings','Platinum',1180,2490,5],['Signet ring','Rings','14k yellow gold',310,695,8],['Tennis bracelet 3ctw','Bracelets','14k white gold',1650,3600,4],['Cuban link bracelet 8mm','Bracelets','10k yellow gold',720,1450,6],['Akoya pearl strand 18in','Necklaces','Akoya pearl',260,640,7],['Diamond studs 0.5ctw','Earrings','14k white gold',410,950,12],['Hoop earrings 25mm','Earrings','14k yellow gold',140,349,15],['Sapphire halo pendant','Pendants','14k white gold',380,890,5],['Cross pendant','Pendants','14k yellow gold',95,249,10],['Rope chain 22in','Chains','14k yellow gold',540,1190,9],['Figaro chain 20in','Chains','Sterling silver',22,79,30],['Pre-owned dress watch','Watches','Stainless steel',1900,3250,2],['Loose emerald 1.2ct','Loose stones','Emerald',600,1450,3]];
- let s=20261204;const r=()=>(s=s*16807%2147483647)/2147483647;
- const day=n=>{const d=new Date(base);d.setDate(d.getDate()-n);return ymd(d)};
- const items={},sales={},W=[2,4,7,6,5,5,9,10,5,8,7,9,1,1];
- P.forEach((p,i)=>{const id='smp-i'+i;items[id]={name:p[0],sku:'JW-'+(1001+i),cat:p[1],metal:p[2],cost:p[3],price:p[4],qty:p[5],low:p[5]>8?4:1,added:day(30+Math.floor(r()*170)),notes:'',sample:true}});
- const tot=W.reduce((a,b)=>a+b);let k=0;
- for(let n=44;n>=0;n--){const dt=parse(day(n));if(dt.getDay()===1)continue;const cnt=Math.floor(r()*4)+(dt.getDay()===6?1:0);
-  if(r()<.16){const i=[12,13,3,4][Math.floor(r()*4)],it=items['smp-i'+i];sales['smp-s'+(k++)]={itemId:'smp-i'+i,name:it.name,sku:it.sku,cat:it.cat,qty:1,price:Math.round(it.cost*(.55+r()*.2)),cost:it.cost,date:ymd(dt),at:dt.getTime()+9*36e5,sample:true};continue}
-  for(let j=0;j<cnt;j++){let x=r()*tot,i=0;while((x-=W[i])>0)i++;const it=items['smp-i'+i];const loss=r()<.06;
-   const price=Math.round(loss?it.cost*(.72+r()*.2):it.price*(.82+r()*.18));const qty=it.price<300&&r()<.3?2:1;
-   sales['smp-s'+(k++)]={itemId:'smp-i'+i,name:it.name,sku:it.sku,cat:it.cat,qty,price,cost:it.cost,date:ymd(dt),at:dt.getTime()+(10+j)*36e5,sample:true}}}
- return {items,sales};
-}
-/*END*/
 
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
 const cleanI=d=>({name:String(d.name||'Untitled piece'),sku:String(d.sku||''),cat:CATS.includes(d.cat)?d.cat:'Other',metal:String(d.metal||''),grams:Math.max(0,Math.round(num(d.grams)*100)/100),cost:Math.max(0,num(d.cost)),price:Math.max(0,num(d.price)),qty:Math.max(0,Math.round(num(d.qty))),low:Math.max(0,Math.round(num(d.low??1))),added:/^\d{4}-\d\d-\d\d$/.test(d.added)?d.added:today(),notes:String(d.notes||''),photo:okPhoto(d.photo),at:num(d.at),sample:!!d.sample});
@@ -346,9 +330,10 @@ function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({items,sales,tra
 function startLocal(note){
  if(mode!=='loading')return;mode='local';
  let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
- if(!d)d=sampleData(new Date());
+ if(!d)d={};
  items={};sales={};trades={};settings={};
- for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))COL[c][0]()[k]=COL[c][1](v||{});
+ for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))if(!(v&&v.sample))COL[c][0]()[k]=COL[c][1](v||{});
+ saveLocal();
  $('#status').textContent=note||'Saved on this device';
  renderAll();
 }
@@ -417,7 +402,7 @@ function listings(){
  $('#isum').textContent=mode==='loading'?'Loading…':`${r.length} item${r.length===1?'':'s'} · ${units} in stock`;
  const add='';
  if(mode==='loading'){$('#grid').innerHTML='';return}
- if(!Object.keys(items).length){$('#grid').innerHTML=add+`<div class="empty" style="grid-column:1/-1">No items yet. Add your first piece, or <button type="button" class="btn sm" data-a="sample">load sample pieces</button></div>`;return}
+ if(!Object.keys(items).length){$('#grid').innerHTML=add+`<div class="empty" style="grid-column:1/-1">No items yet. Tap Add item to add your first piece.</div>`;return}
  $('#grid').innerHTML=(q||S.cat?'':add)+(r.length?r.map(([id,i])=>{
   const each=i.price-i.cost,badge=i.qty===0?'<span class="badge out">Sold out</span>':i.qty===1?'<span class="badge">Last one</span>':i.qty<=i.low?`<span class="badge">Only ${i.qty} left</span>`:'';
   return `<div class="card${i.qty?'':' sold'}"><button type="button" class="open" data-id="${esc(id)}" aria-label="${esc(i.name)}, ${money(i.price)}"><div class="ph">${pic(i)}${badge}</div><div class="pr">${money(i.price)}</div><div class="nm">${esc(i.name)}</div><div class="mk">Cost ${money(i.cost)} · Profit <b class="${each<0?'dn':'up'}">${sgn(each)}</b></div></button><div class="cf"><span>${i.qty} in stock</span>${i.qty?`<button type="button" class="btn sm pri" data-sell="${esc(id)}">Sell</button>`:`<button type="button" class="btn sm" data-restock="${esc(id)}">Restock</button>`}</div></div>`}).join(''):'<div class="empty" style="grid-column:1/-1">No listings match.</div>');
@@ -425,7 +410,7 @@ function listings(){
 $('#q').addEventListener('input',listings);$('#sort').addEventListener('input',listings);
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cat=b.dataset.c;listings()});
 $('#grid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.id)openView(b.dataset.id);else if(b.dataset.sell)openSell(b.dataset.sell);else if(b.dataset.restock)openRestock(b.dataset.restock);else if(b.dataset.a==='add')openItem();else if(b.dataset.a==='sample')loadSample()});
+ if(b.dataset.id)openView(b.dataset.id);else if(b.dataset.sell)openSell(b.dataset.sell);else if(b.dataset.restock)openRestock(b.dataset.restock);else if(b.dataset.a==='add')openItem()});
 $('#addTop').addEventListener('click',()=>openItem());$('#addBar').addEventListener('click',()=>openItem());
 
 /* calendar */
@@ -488,8 +473,7 @@ function sold(){
  $('#rows').innerHTML=r.length?r.slice(0,S.shown).map(([id,s])=>{const pl=(s.price-s.cost)*s.qty,it=items[s.itemId];
   return `<li class="row"><div class="th">${pic(it||{cat:s.cat})}</div><div><div class="t">${esc(s.name)}${s.qty>1?' ×'+s.qty:''}</div><div class="s">${fmtD(s.date,{weekday:'short',month:'short',day:'numeric'})} · sold for ${money(s.price*s.qty)} · paid ${money(s.cost*s.qty)}</div></div><div class="v ${pl<0?'dn':'up'}">${sgn(pl)}</div><button type="button" class="x" data-sid="${esc(id)}">Undo sale</button></li>`}).join(''):`<li class="empty">${S.day?'No sales on this day.':'No sales yet. Tap Sell on any item.'}</li>`;
  $('#more').hidden=r.length<=S.shown;$('#more').textContent=`Show more (${r.length-S.shown} older)`;
- const ns=Object.values(items).filter(i=>i.sample).length+Object.values(sales).filter(s=>s.sample).length;
- $('#foot').innerHTML=(ns?`<span>Includes sample pieces and sales so you can see how it works.</span><button class="btn sm" type="button" id="clrS">Remove sample data</button>`:'')+(mode==='local'&&!window.claude?`<span style="flex-basis:100%">Your data is saved on this device only. Save a backup now and then.</span><button class="btn sm" type="button" id="bkD">Save backup</button><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" accept=".json,application/json" id="bkR" hidden></label>`:'');
+ $('#foot').innerHTML=(mode==='local'&&!window.claude?`<span style="flex-basis:100%">Your data is saved on this device only. Save a backup now and then.</span><button class="btn sm" type="button" id="bkD">Save backup</button><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" accept=".json,application/json" id="bkR" hidden></label>`:'');
 }
 $('#more').addEventListener('click',()=>{S.shown+=50;sold()});
 $('#allDays').addEventListener('click',()=>{S.day=null;cal();sold()});
@@ -504,10 +488,6 @@ $('#foot').addEventListener('click',async e=>{if(e.target.id!=='bkD')return;
 $('#foot').addEventListener('change',async e=>{if(e.target.id!=='bkR')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.items||!d.sales)throw 0;items={};sales={};trades={};settings={};
   for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))COL[c][0]()[k]=COL[c][1](v||{});saveLocal();renderAll();toast('Backup restored')}catch(err){toast('That file is not a GoJewelry backup')}});
-$('#foot').addEventListener('click',async e=>{const b=e.target.closest('#clrS');if(!b)return;
- if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
- try{for(const[k,v]of Object.entries(sales))if(v.sample)await del('sales',k);for(const[k,v]of Object.entries(items))if(v.sample)await del('items',k);toast('Sample data removed')}catch(err){fail(err)}});
-async function loadSample(){const d=sampleData(new Date());try{for(const[k,v]of Object.entries(d.items))await put('items',k,v);for(const[k,v]of Object.entries(d.sales))await put('sales',k,v)}catch(err){fail(err)}}
 const csv=rows=>rows.map(r=>r.map(c=>{const s=String(c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 $('#copyS').addEventListener('click',async()=>{const t=csv([['Date','Item','SKU','Qty','Sold for each','Paid each','Revenue','P&L']].concat(Object.values(sales).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>[s.date,s.name,s.sku,s.qty,s.price,s.cost,s.price*s.qty,(s.price-s.cost)*s.qty])));
  try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel or Google Sheets')}catch(e){toast('Copy was blocked by the browser')}});
@@ -675,7 +655,7 @@ async function buy(k){const P=IAP();if(!P){toast('Subscriptions are available in
   if(pro){dlg.close();toast('Welcome to GoJewelry Pro')}}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('Purchase did not go through. Try again.')}}
 async function restore(){const P=IAP();if(!P){toast('Restore works in the GoJewelry iPhone app');return}
  try{await P.restorePurchases()}catch(e){}await checkPro();toast(pro?'GoJewelry Pro restored':'No active subscription found for this Apple ID');if(pro)dlg.close()}
-async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
+let pwSeen=false;async function openPro(k){pwSeen=true;curId=null;curMode='pro';onSave=null;onLive=null;
  if(pro){openDlg(head('GoJewelry Pro','You have unlimited pieces and sales.')+`<div class="dbody"><button type="button" class="btn wide" id="pMan">Manage subscription</button><div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`);
   $('#pMan').addEventListener('click',async()=>{const P=IAP();if(P)try{await P.manageSubscriptions()}catch(e){}else toast('Manage it in your Apple ID settings')});return}
  let sel=null;
@@ -707,6 +687,9 @@ async function openPro(k){curId=null;curMode='pro';onSave=null;onLive=null;
   $('#pBuy').addEventListener('click',()=>buy(sel));$('#pR').addEventListener('click',restore)};
  draw();if(IAP()&&!prods.m){await loadProds();if(dlg.open&&curMode==='pro')draw()}}
 $('#plan').addEventListener('click',()=>openPro(''));
+(async()=>{await new Promise(r=>setTimeout(r,15000));await checkPro();
+ while(!pro&&(dlg.open||mode==='loading'||document.hidden))await new Promise(r=>setTimeout(r,3000));
+ if(!pro&&!pwSeen)openPro('')})();
 checkPro();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPro()});
 function openLegal(k){curId=null;curMode='legal';onSave=null;onLive=null;openDlg(head(LEGAL[k][0],'')+`<div class="dbody legtxt">${LEGAL[k][1]}<div class="dfoot"><button class="btn pri" type="button" data-x>Close</button></div></div>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-legal]');if(b){e.preventDefault();openLegal(b.dataset.legal)}});
