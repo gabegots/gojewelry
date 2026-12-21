@@ -119,6 +119,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .navb{display:flex;gap:6px}
 .mtot{font-size:14px;color:var(--mut);margin:-4px 0 12px}
 .mtot b{font-size:17px}
+#mTot b,#mTot span,#dayD b,.num{white-space:nowrap}
 .dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow{font-size:13px;color:var(--mut);text-align:center;margin-bottom:6px}
 .d{aspect-ratio:1/.92;min-height:52px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;overflow:hidden}
@@ -214,7 +215,7 @@ details .fgrid{margin-top:10px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
 .pr{font-size:17px}.cf .btn{padding:0 12px}
 .hero{gap:12px 28px}.figs{gap:10px 24px}.figs dd{font-size:19px}
-.d{aspect-ratio:auto;min-height:50px;padding:4px}.d small{display:none}.d b{font-size:13px}
+.cal{gap:3px}.d{aspect-ratio:auto;min-height:50px;padding:4px 2px;align-items:center}.d small{display:none}.d b{font-size:clamp(10px,3vw,13px);letter-spacing:-.03em}
 .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
 .fgrid{grid-template-columns:minmax(0,1fr)}
 }
@@ -300,7 +301,7 @@ const F0=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumF
 const F2=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
 const money=v=>{const n=num(v);return (Math.abs(n%1)>.004?F2:F0).format(n)};
 const sgn=v=>(v>0.004?'+':v<-0.004?'−':'')+money(Math.abs(v));
-const cmp=v=>{const a=Math.abs(v),s=a>=1e4?Math.round(a/1e3)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':String(Math.round(a));return (v>0?'+':v<0?'−':'')+s};
+const cmp=v=>{const a=Math.abs(v),s=a>=999500?(a/1e6).toFixed(a>=1e7?0:1)+'M':a>=1e4?Math.round(a/1e3)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':String(Math.round(a));return (v>0?'+':v<0?'−':'')+s};
 const pct=v=>Math.round(v*100)+'%';
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
