@@ -145,6 +145,7 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .pays{list-style:none;margin:0;padding:0}
 .pays li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .pays .lnk{margin-left:10px;color:var(--mut);font-size:14px;min-height:32px}
+a.btn{color:var(--ink)}a.btn.pri{color:var(--prink)}
 .dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow{font-size:13px;color:var(--mut);text-align:center;margin-bottom:6px}
 .d{aspect-ratio:1/.92;min-height:52px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;overflow:hidden}
@@ -190,7 +191,8 @@ dialog::backdrop{background:rgb(0 0 0/.6)}
 .dph{position:relative;aspect-ratio:4/3;background:var(--card);overflow:hidden}
 .dph img,.dph svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .xbtn{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:4px;border:1px solid #ddd;background:#fff;color:#000;font-size:22px;line-height:1;z-index:2}
-.dh{background:#000;color:#fff;padding:18px 20px;position:relative}
+.dh{background:#000;color:#fff;padding:18px 66px 18px 20px;position:relative}
+.dh h2{overflow-wrap:anywhere}
 .dh p{margin:4px 0 0;color:#a3a3a3;font-size:14px}
 .dh .xbtn{top:12px}
 .dbody{padding:18px 20px 20px;display:grid;gap:14px}
@@ -592,7 +594,7 @@ function renderLay(){
  const t=today(),open=Object.entries(lays).filter(([,l])=>l.status==='open').sort((a,b)=>(a[1].due||'9999').localeCompare(b[1].due||'9999')||a[1].at-b[1].at);
  let ow=0,pd=0;open.forEach(([,l])=>{ow+=owed(l);pd+=paid(l)});
  $('#cY').textContent=open.length;
- $('#ysum').textContent=mode==='loading'?'Loading…':open.length?`${open.length} open · ${money(ow)} still owed to you · ${money(pd)} paid so far`:'';
+ $('#ysum').textContent=mode==='loading'?'Loading…':open.length?`${open.length} open · ${money(ow)} still owed · ${money(pd)} paid so far`:'';
  const dd=d=>fmtD(d,d.slice(0,4)===t.slice(0,4)?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
  $('#lays').innerHTML=mode==='loading'?'':open.length?open.map(([id,l])=>{const p=paid(l),o=owed(l),late=!!l.due&&l.due<t,w=l.price?Math.min(100,p/l.price*100):0;
   return `<li class="lay"><button type="button" class="lopen" data-ly="${esc(id)}"><div class="th">${pic(items[l.itemId]||{cat:l.cat})}</div><div><div class="t">${esc(l.name)}</div><div class="s">${esc(l.customer)}${l.phone?' · '+esc(l.phone):''}</div>${l.due?`<div class="due${late?' late':''}">${late?'Overdue · was due ':'Due '}${dd(l.due)}</div>`:''}</div></button>
