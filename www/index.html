@@ -88,6 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tabs a{flex:none;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
 .tabs a span{font-size:13px;font-weight:500;color:var(--mut)}
+@media(max-width:430px){.tabs .wrap{gap:0}.tabs a{flex:1 1 auto;justify-content:center;padding:0 5px;gap:4px;font-size:15px}.tabs a span{font-size:12px}}
 .view{padding-block:22px 48px}
 /* listings */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -125,6 +126,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .mtot b{font-size:17px}
 #mTot b,#mTot span,#dayD b,.num{white-space:nowrap}
 html,body,button,a,input,select,textarea,label{touch-action:manipulation}
+.lays{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.lays>.empty{grid-column:1/-1}
+.lay{border:1px solid var(--line);border-radius:4px;padding:14px;display:grid;gap:10px;background:var(--bg)}
+.lopen{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.lopen .th{width:56px;height:56px;border-radius:2px;overflow:hidden;position:relative;background:var(--card)}
+.lopen .th .nop{display:none}
+.lopen .th img,.lopen .th svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lopen .t{font-weight:600;line-height:1.3}
+.lopen .s{font-size:14px;color:var(--mut)}
+.due{font-size:13px;color:var(--mut)}.due.late{color:var(--dn);font-weight:600}
+.prog{height:8px;border-radius:99px;background:var(--card);overflow:hidden;border:1px solid var(--line)}
+.prog i{display:block;height:100%;background:var(--up)}
+.nums{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.nums b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lay .act{display:flex;gap:8px}.lay .act .btn{flex:1}
+.ydone{margin-top:22px}.ydone summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.pays{list-style:none;margin:0;padding:0}
+.pays li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.pays .lnk{margin-left:10px;color:var(--mut);font-size:14px;min-height:32px}
 .dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .dow{font-size:13px;color:var(--mut);text-align:center;margin-bottom:6px}
 .d{aspect-ratio:1/.92;min-height:52px;border:1px solid var(--line);border-radius:2px;background:var(--bg);padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;overflow:hidden}
@@ -248,6 +268,7 @@ details .fgrid{margin-top:10px}
  <a href="#listings" data-v="listings">Inventory <span id="cL">0</span></a>
  <a href="#pnl" data-v="pnl">P&amp;L</a>
  <a href="#sold" data-v="sold">Sold <span id="cS">0</span></a>
+ <a href="#lay" data-v="lay">Layaway <span id="cY">0</span></a>
 </div></nav>
 
 <main>
@@ -291,6 +312,13 @@ details .fgrid{margin-top:10px}
   <div class="foot" id="foot"></div>
  </div></section>
 
+ <section class="band view" id="v-lay" hidden><div class="wrap">
+  <div class="ph2"><h2>Layaway</h2><button class="btn pri" id="newLay" type="button">New layaway</button></div>
+  <p class="isum" id="ysum"></p>
+  <ul class="lays" id="lays"></ul>
+  <details class="ydone" id="ydoneW" hidden><summary id="ydoneT">Finished and cancelled</summary><ul class="rows" id="ydone"></ul></details>
+ </div></section>
+
 </main>
 <footer class="band legal"><div class="wrap">GoJewelry is a record-keeping tool. Numbers are estimates from what you enter, not tax, financial or appraisal advice. <button type="button" class="lnk" data-legal="t">Terms of Use</button> · <button type="button" class="lnk" data-legal="p">Privacy</button></div></footer>
 
@@ -321,23 +349,27 @@ const pic=i=>i&&i.photo?`<img src="${esc(i.photo)}" alt="" loading="lazy">`:'<sp
 
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)?p:'';
 const cleanI=d=>({name:String(d.name||'Untitled piece'),sku:String(d.sku||''),cat:CATS.includes(d.cat)?d.cat:'Other',metal:String(d.metal||''),grams:Math.max(0,Math.round(num(d.grams)*100)/100),cost:Math.max(0,num(d.cost)),price:Math.max(0,num(d.price)),qty:Math.max(0,Math.round(num(d.qty))),low:Math.max(0,Math.round(num(d.low??1))),added:/^\d{4}-\d\d-\d\d$/.test(d.added)?d.added:today(),notes:String(d.notes||''),photo:okPhoto(d.photo),at:num(d.at),sample:!!d.sample});
-const cleanS=d=>({itemId:String(d.itemId||''),name:String(d.name||'Item'),sku:String(d.sku||''),cat:String(d.cat||''),qty:Math.max(1,Math.round(num(d.qty))),price:Math.max(0,num(d.price)),cost:Math.max(0,num(d.cost)),date:/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:today(),at:num(d.at),sample:!!d.sample});
+const cleanS=d=>({itemId:String(d.itemId||''),name:String(d.name||'Item'),sku:String(d.sku||''),cat:String(d.cat||''),qty:Math.max(1,Math.round(num(d.qty))),price:Math.max(0,num(d.price)),cost:Math.max(0,num(d.cost)),date:/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:today(),at:num(d.at),sample:!!d.sample,layId:String(d.layId||'')});
 const okD=d=>/^\d{4}-\d\d-\d\d$/.test(d);
 const cleanT=d=>({desc:String(d.desc||'Trade-in'),metal:String(d.metal||''),grams:Math.max(0,num(d.grams)),melt:Math.max(0,num(d.melt)),paid:Math.max(0,num(d.paid)),plan:d.plan==='stock'?'stock':'scrap',itemId:String(d.itemId||''),toward:String(d.toward||''),towardName:String(d.towardName||''),owe:num(d.owe),date:okD(d.date)?d.date:today(),at:num(d.at)});
+const r2=v=>Math.round(num(v)*100)/100;
+const cleanL=d=>({itemId:String(d.itemId||''),name:String(d.name||'Piece'),sku:String(d.sku||''),cat:String(d.cat||''),cost:Math.max(0,r2(d.cost)),price:Math.max(0,r2(d.price)),customer:String(d.customer||'Customer'),phone:String(d.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(d.due)?d.due:'',notes:String(d.notes||''),start:/^\d{4}-\d\d-\d\d$/.test(d.start)?d.start:today(),pays:(Array.isArray(d.pays)?d.pays:[]).map(x=>({amt:Math.max(0,r2(x&&x.amt)),date:/^\d{4}-\d\d-\d\d$/.test(x&&x.date)?x.date:today(),at:num(x&&x.at)})).filter(x=>x.amt>0),status:['open','done','cancelled'].includes(d.status)?d.status:'open',end:/^\d{4}-\d\d-\d\d$/.test(d.end)?d.end:'',saleId:String(d.saleId||''),at:num(d.at)});
+const paid=l=>r2(l.pays.reduce((a,x)=>a+x.amt,0));
+const owed=l=>Math.max(0,r2(l.price-paid(l)));
 const cleanSet=d=>{const o={};for(const k of ['gold','silver','platinum','payout'])o[k]=Math.max(0,num(d[k]));o.updated=okD(d.updated)?d.updated:'';return o};
 
-let items={},sales={},trades={},settings={},mode='loading',db=null,daily={},byItem={};
-const COL={items:[()=>items,cleanI],sales:[()=>sales,cleanS],tradeins:[()=>trades,cleanT],settings:[()=>settings,cleanSet]};
+let items={},sales={},trades={},settings={},lays={},mode='loading',db=null,daily={},byItem={};
+const COL={items:[()=>items,cleanI],sales:[()=>sales,cleanS],tradeins:[()=>trades,cleanT],settings:[()=>settings,cleanSet],layaways:[()=>lays,cleanL]};
 const S={month:today().slice(0,7),day:null,range:30,shown:30,cat:'',view:'listings'};
 
 /* storage: saved database when available, otherwise this browser */
 const LK='showcase-ledger-v1';
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({items,sales,tradeins:trades,settings}))}catch(e){toast('This browser is out of space for photos')}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({items,sales,tradeins:trades,settings,layaways:lays}))}catch(e){toast('This browser is out of space for photos')}}
 function startLocal(note){
  if(mode!=='loading')return;mode='local';
  let d=null;try{d=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
  if(!d)d={};
- items={};sales={};trades={};settings={};
+ items={};sales={};trades={};settings={};lays={};
  for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))if(!(v&&v.sample))COL[c][0]()[k]=COL[c][1](v||{});
  saveLocal();
  $('#status').textContent=note||'Saved on this device';
@@ -364,6 +396,7 @@ const fail=e=>toast(e&&e.code==='quota_exceeded'?'Storage is full: remove old sa
  db.collection('sales').onSnapshot(sn=>{sales={};sn.docs.forEach(x=>sales[x.id]=cleanS(x.data()||{}));gs=true;ready()},err);
  const later=()=>{if(mode==='db')renderAll()};
  db.collection('tradeins').onSnapshot(sn=>{trades={};sn.docs.forEach(x=>trades[x.id]=cleanT(x.data()||{}));later()},()=>{});
+ db.collection('layaways').onSnapshot(sn=>{lays={};sn.docs.forEach(x=>lays[x.id]=cleanL(x.data()||{}));later()},()=>{});
  db.collection('settings').onSnapshot(sn=>{settings={};sn.docs.forEach(x=>settings[x.id]=cleanSet(x.data()||{}));later()},()=>{});
 })();
 
@@ -379,7 +412,7 @@ function derive(){
   const b=byItem[s.itemId]||(byItem[s.itemId]={pl:0,u:0,name:s.name});b.pl+=pl;b.u+=s.qty;
  }
 }
-function renderAll(){derive();hero();renderPlan();listings();cal();draw();sold();if(dlg.open&&curId&&curMode==='view')openView(curId)}
+function renderAll(){derive();hero();renderPlan();listings();cal();draw();sold();renderLay();if(dlg.open&&curId&&curMode==='view')openView(curId);else if(dlg.open&&curLay&&curMode==='layv')openLayView(curLay)}
 
 function hero(){
  const t=today(),y=new Date();y.setDate(y.getDate()-1);
@@ -477,39 +510,42 @@ function sold(){
  $('#allDays').hidden=!S.day;
  let last='';
  $('#rows').innerHTML=r.length?r.slice(0,S.shown).map(([id,s])=>{const pl=(s.price-s.cost)*s.qty,it=items[s.itemId];
-  return `<li class="row"><div class="th">${pic(it||{cat:s.cat})}</div><div><div class="t">${esc(s.name)}${s.qty>1?' ×'+s.qty:''}</div><div class="s">${fmtD(s.date,{weekday:'short',month:'short',day:'numeric'})} · sold for ${money(s.price*s.qty)} · paid ${money(s.cost*s.qty)}</div></div><div class="v ${pl<0?'dn':'up'}">${sgn(pl)}</div><button type="button" class="x" data-sid="${esc(id)}">Undo sale</button></li>`}).join(''):`<li class="empty">${S.day?'No sales on this day.':'No sales yet. Tap Sell on any item.'}</li>`;
+  return `<li class="row"><div class="th">${pic(it||{cat:s.cat})}</div><div><div class="t">${esc(s.name)}${s.qty>1?' ×'+s.qty:''}</div><div class="s">${fmtD(s.date,{weekday:'short',month:'short',day:'numeric'})} · sold for ${money(s.price*s.qty)} · paid ${money(s.cost*s.qty)}${s.layId?' · layaway':''}</div></div><div class="v ${pl<0?'dn':'up'}">${sgn(pl)}</div><button type="button" class="x" data-sid="${esc(id)}">Undo sale</button></li>`}).join(''):`<li class="empty">${S.day?'No sales on this day.':'No sales yet. Tap Sell on any item.'}</li>`;
  $('#more').hidden=r.length<=S.shown;$('#more').textContent=`Show more (${r.length-S.shown} older)`;
  $('#foot').innerHTML=(mode==='local'&&!window.claude?`<span style="flex-basis:100%">Your data is saved on this device only. Save a backup now and then.</span><button class="btn sm" type="button" id="bkD">Save backup</button><label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">Restore backup<input type="file" accept=".json,application/json" id="bkR" hidden></label>`:'');
 }
 $('#more').addEventListener('click',()=>{S.shown+=50;sold()});
 $('#allDays').addEventListener('click',()=>{S.day=null;cal();sold()});
 $('#rows').addEventListener('click',async e=>{const b=e.target.closest('[data-sid]');if(!b)return;const id=b.dataset.sid,s={...sales[id]},it=items[s.itemId]?{...items[s.itemId]}:null;
+ if(s.layId&&lays[s.layId]){const L=lays[s.layId],pv={...L,pays:L.pays.slice()};
+  try{await del('sales',id);await put('layaways',s.layId,{...L,status:'open',end:'',saleId:'',pays:L.pays.filter(x=>x.at!==s.at)});
+   toast('Sale undone. The layaway is open again',async()=>{await put('sales',id,s);await put('layaways',s.layId,pv)})}catch(err){fail(err)}return}
  try{await del('sales',id);if(it)await put('items',s.itemId,{...it,qty:it.qty+s.qty});
   toast(`Sale undone${it?', '+s.qty+' back in stock':''}`,async()=>{await put('sales',id,s);if(it)await put('items',s.itemId,it)})}catch(err){fail(err)}});
 $('#foot').addEventListener('click',async e=>{if(e.target.id!=='bkD')return;
  const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){try{const name='gojewelry-backup-'+today()+'.json';
-  const r=await C.Plugins.Filesystem.writeFile({path:name,data:JSON.stringify({items,sales,tradeins:trades,settings}),directory:'CACHE',encoding:'utf8'});
+  const r=await C.Plugins.Filesystem.writeFile({path:name,data:JSON.stringify({items,sales,tradeins:trades,settings,layaways:lays}),directory:'CACHE',encoding:'utf8'});
   await C.Plugins.Share.share({title:'GoJewelry backup',url:r.uri})}catch(err){if(!/cancel/i.test(String(err&&err.message)))toast('Backup could not be saved')}return}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items,sales,tradeins:trades,settings})],{type:'application/json'}));a.download='gojewelry-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items,sales,tradeins:trades,settings,layaways:lays})],{type:'application/json'}));a.download='gojewelry-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 $('#foot').addEventListener('change',async e=>{if(e.target.id!=='bkR')return;const f=e.target.files&&e.target.files[0];if(!f)return;
- try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.items||!d.sales)throw 0;items={};sales={};trades={};settings={};
+ try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.items||!d.sales)throw 0;items={};sales={};trades={};settings={};lays={};
   for(const c in COL)for(const[k,v]of Object.entries(d[c]||{}))COL[c][0]()[k]=COL[c][1](v||{});saveLocal();renderAll();toast('Backup restored')}catch(err){toast('That file is not a GoJewelry backup')}});
 const csv=rows=>rows.map(r=>r.map(c=>{const s=String(c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
 $('#copyS').addEventListener('click',async()=>{const t=csv([['Date','Item','SKU','Qty','Sold for each','Paid each','Revenue','P&L']].concat(Object.values(sales).sort((a,b)=>b.date.localeCompare(a.date)).map(s=>[s.date,s.name,s.sku,s.qty,s.price,s.cost,s.price*s.qty,(s.price-s.cost)*s.qty])));
  try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel or Google Sheets')}catch(e){toast('Copy was blocked by the browser')}});
 
 /* views */
-const VIEWS=['listings','pnl','sold'];
+const VIEWS=['listings','pnl','sold','lay'];
 function show(){let v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'listings';S.view=v;
  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});draw()}
 addEventListener('hashchange',show);show();
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();renderAll()}},60000);
 
 /* dialog */
-const dlg=$('#dlg'),form=$('#dform');let onSave=null,onLive=null,curId=null,curMode='';
+const dlg=$('#dlg'),form=$('#dform');let onSave=null,onLive=null,curId=null,curMode='',curLay=null;
 function openDlg(html){form.innerHTML=html;form.oninput=()=>onLive&&onLive();onLive&&onLive();if(!dlg.open)dlg.showModal();form.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>dlg.close()))}
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-dlg.addEventListener('close',()=>{curId=null;curMode=''});
+dlg.addEventListener('close',()=>{curId=null;curMode='';curLay=null});
 form.addEventListener('submit',async e=>{e.preventDefault();if(!onSave)return;const ok=await onSave();if(ok!==false)dlg.close()});
 const fv=n=>form.elements[n]?form.elements[n].value:'';
 const X='<button type="button" class="xbtn" data-x aria-label="Close">×</button>';
@@ -522,11 +558,12 @@ function openView(id){
   <div class="meta">${[i.cat,i.metal,i.grams?i.grams+' g':'',i.sku].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div>
   <dl class="stats"><div><dt>You paid</dt><dd>${money(i.cost)}</dd></div><div><dt>Profit each</dt><dd class="${each<0?'dn':'up'}">${sgn(each)}</dd></div><div><dt>In stock</dt><dd>${i.qty}</dd></div><div><dt>Sold so far</dt><dd>${b.u} <span class="${b.pl<0?'dn':'up'}" style="font-size:14px">${sgn(b.pl)}</span></dd></div></dl>
   ${i.notes?`<p style="margin:0">${esc(i.notes)}</p>`:''}
-  ${i.qty?'<button type="button" class="btn pri wide" id="vSell">Mark as sold</button>':'<div class="prev">Sold out. Restock to list it again.</div>'}
+  ${(()=>{const ol=Object.values(lays).filter(l=>l.status==='open'&&l.itemId===id);return ol.length?`<div class="prev">On layaway: ${ol.map(l=>esc(l.customer)+' ('+money(owed(l))+' left)').join(', ')}</div>`:''})()}
+  ${i.qty?'<button type="button" class="btn pri wide" id="vSell">Mark as sold</button><button type="button" class="btn wide" id="vLay">Put on layaway</button>':'<div class="prev">Sold out. Restock to list it again.</div>'}
   <button type="button" class="btn wide" id="vIg">Copy info</button>
   <div class="brow"><button type="button" class="btn" id="vRe">Restock</button><button type="button" class="btn" id="vEd">Edit</button></div></div>`);
  $('#vIg').addEventListener('click',()=>openCaption(id));
- if(i.qty)$('#vSell').addEventListener('click',()=>openSell(id));
+ if(i.qty){$('#vSell').addEventListener('click',()=>openSell(id));$('#vLay').addEventListener('click',()=>openLay(id))}
  $('#vRe').addEventListener('click',()=>openRestock(id));$('#vEd').addEventListener('click',()=>openItem(id));
 }
 
@@ -548,6 +585,132 @@ function openSell(id){
   <details><summary>Sold on a different day?</summary><label class="fl" style="margin-top:8px">Date<input name="date" id="s-date" type="date" value="${today()}"></label></details>
   <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Record sale</button></div></div>`);
  const p=$('#s-price');p.focus();p.select();
+}
+
+/* layaway */
+function renderLay(){
+ const t=today(),open=Object.entries(lays).filter(([,l])=>l.status==='open').sort((a,b)=>(a[1].due||'9999').localeCompare(b[1].due||'9999')||a[1].at-b[1].at);
+ let ow=0,pd=0;open.forEach(([,l])=>{ow+=owed(l);pd+=paid(l)});
+ $('#cY').textContent=open.length;
+ $('#ysum').textContent=mode==='loading'?'Loading…':open.length?`${open.length} open · ${money(ow)} still owed to you · ${money(pd)} paid so far`:'';
+ const dd=d=>fmtD(d,d.slice(0,4)===t.slice(0,4)?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'});
+ $('#lays').innerHTML=mode==='loading'?'':open.length?open.map(([id,l])=>{const p=paid(l),o=owed(l),late=!!l.due&&l.due<t,w=l.price?Math.min(100,p/l.price*100):0;
+  return `<li class="lay"><button type="button" class="lopen" data-ly="${esc(id)}"><div class="th">${pic(items[l.itemId]||{cat:l.cat})}</div><div><div class="t">${esc(l.name)}</div><div class="s">${esc(l.customer)}${l.phone?' · '+esc(l.phone):''}</div>${l.due?`<div class="due${late?' late':''}">${late?'Overdue · was due ':'Due '}${dd(l.due)}</div>`:''}</div></button>
+  <div class="prog" role="progressbar" aria-label="Paid so far" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}"><i style="width:${w.toFixed(1)}%"></i></div>
+  <div class="nums"><span>Paid <b>${money(p)}</b> of ${money(l.price)}</span><span>Left <b>${money(o)}</b></span></div>
+  <div class="act"><button type="button" class="btn sm pri" data-lpay="${esc(id)}">Add payment</button><button type="button" class="btn sm" data-ly="${esc(id)}">Details</button></div></li>`}).join(''):'<li class="empty">No open layaways. When a customer wants to hold a piece and pay over time, tap New layaway.</li>';
+ const closed=Object.entries(lays).filter(([,l])=>l.status!=='open').sort((a,b)=>(b[1].end||'').localeCompare(a[1].end||'')||b[1].at-a[1].at);
+ $('#ydoneW').hidden=!closed.length;$('#ydoneT').textContent=`Finished and cancelled (${closed.length})`;
+ $('#ydone').innerHTML=closed.slice(0,60).map(([id,l])=>`<li class="row"><div class="th">${pic(items[l.itemId]||{cat:l.cat})}</div><div><div class="t">${esc(l.name)}</div><div class="s">${esc(l.customer)} · ${l.status==='done'?'paid off':'cancelled'}${l.end?' '+dd(l.end):''}</div></div><div class="v">${l.status==='done'?money(l.price):'<span class="leg">Cancelled</span>'}</div><button type="button" class="x" data-ly="${esc(id)}">Details</button></li>`).join('');
+}
+$('#v-lay').addEventListener('click',e=>{const b=e.target.closest('[data-ly],[data-lpay]');if(!b)return;if(b.dataset.lpay)openPay(b.dataset.lpay);else openLayView(b.dataset.ly)});
+$('#newLay').addEventListener('click',()=>openLay());
+const layText=l=>{const fl=d=>fmtD(d,{month:'long',day:'numeric',year:'numeric'}),ps=l.pays.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at);
+ return [`LAYAWAY: ${l.name.toUpperCase()}`,`Customer: ${l.customer}`,'',`Price: ${money(l.price)}`,`Paid so far: ${money(paid(l))}`,`Balance: ${money(owed(l))}`]
+  .concat(l.status==='open'&&l.due?[`Pay off by: ${fl(l.due)}`]:[]).concat(l.status==='done'?['','Paid in full. Thank you!']:[])
+  .concat(ps.length?['','Payments:'].concat(ps.map(x=>`${fl(x.date)}: ${money(x.amt)}`)):[]).join('\n')};
+
+function openLay(itemId){
+ const avail=Object.entries(items).filter(([,i])=>i.qty>0).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+ if(!avail.length){toast('Add a piece to your inventory first');return}
+ if(!canAdd('s'))return;
+ curId=null;curLay=null;curMode='lay';
+ const first=itemId&&items[itemId]&&items[itemId].qty>0?itemId:avail[0][0],due=new Date();due.setDate(due.getDate()+60);
+ const it=()=>items[fv('piece')];
+ onLive=()=>{const i=it();if(!i)return;const pr=r2(fv('price')),dep=r2(fv('dep'));
+  $('#pv').innerHTML=fv('price')===''||pr<=0?'<span class="leg">Enter the total price.</span>':dep>pr?'<b class="dn">The down payment is more than the price.</b>':`Left to pay after today: <b>${money(Math.max(0,r2(pr-dep)))}</b><br><span class="leg">Profit when paid off <span class="${pr<i.cost?'dn':'up'}">${sgn(pr-i.cost)}</span> · the piece is held now, so it leaves your stock</span>`};
+ onSave=async()=>{const id=fv('piece'),i=items[id],cu=fv('cust').trim(),pr=r2(fv('price')),dep=r2(fv('dep')),du=fv('due');
+  const bad=!i||i.qty<1?'That piece is out of stock.':!cu?'Enter the customer name.':!(pr>0)?'Enter the total price.':dep<0?'The down payment cannot be negative.':dep>pr?'The down payment is more than the price.':dep===pr?'That pays it in full. Use Mark as sold instead.':du&&!okD(du)?'Pick a valid pay-off date.':'';
+  if(bad){$('#pv').innerHTML=`<b class="dn">${bad}</b>`;return false}
+  const cur={...items[id]},lid=newId('l'),now=Date.now(),d=today();
+  try{await put('layaways',lid,{itemId:id,name:i.name,sku:i.sku,cat:i.cat,cost:i.cost,price:pr,customer:cu,phone:fv('phone').trim(),due:du||'',notes:fv('notes').trim(),start:d,pays:dep>0?[{amt:dep,date:d,at:now}]:[],status:'open',end:'',saleId:'',at:now});
+   await put('items',id,{...cur,qty:cur.qty-1});
+   toast(`Layaway started for ${cu}${dep>0?', '+money(dep)+' down':''}`,async()=>{await del('layaways',lid);await put('items',id,cur)});
+   if(location.hash!=='#lay')location.hash='lay'}catch(err){fail(err);return false}};
+ openDlg(head('New layaway','Hold a piece for a customer while they pay it off.')+`<div class="dbody">
+  <label class="fl">Piece<select name="piece" id="l-item">${avail.map(([id,i])=>`<option value="${esc(id)}"${id===first?' selected':''}>${esc(i.name)} · ${money(i.price)}${i.qty>1?' · '+i.qty+' in stock':''}</option>`).join('')}</select></label>
+  <label class="fl">Customer name<input name="cust" id="l-cust" autocomplete="off" maxlength="80"></label>
+  <label class="fl">Phone (optional)<input name="phone" id="l-phone" type="tel" inputmode="tel" autocomplete="off" maxlength="40"></label>
+  <div class="fgrid"><label>Total price<input name="price" id="l-price" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${items[first].price}" placeholder="$"></label>
+  <label>Down payment<input name="dep" id="l-dep" class="money" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$0"></label></div>
+  <div class="prev" id="pv"></div>
+  <label class="fl">Pay off by (optional)<input name="due" id="l-due" type="date" value="${ymd(due)}"></label>
+  <label class="fl">Notes (optional)<textarea name="notes" id="l-notes" rows="2" maxlength="500"></textarea></label>
+  <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Start layaway</button></div></div>`);
+ $('#l-item').addEventListener('change',()=>{const i=it();if(i){form.elements.price.value=i.price;onLive()}});
+ $('#l-cust').focus();
+}
+
+function openPay(lid){
+ const l=lays[lid];if(!l||l.status!=='open')return;curId=null;curLay=null;curMode='pay';const o=owed(l);
+ onLive=()=>{const a=r2(fv('amt')),left=r2(o-a);
+  $('#pv').innerHTML=fv('amt')===''||a<=0?`Balance now <b>${money(o)}</b>`:a>o?`<b class="dn">That is more than the ${money(o)} left.</b>`:left<=0?`<b class="up">Paid in full.</b> This finishes the layaway and records the sale.<br><span class="leg">Profit <span class="${l.price<l.cost?'dn':'up'}">${sgn(l.price-l.cost)}</span></span>`:`Balance after this payment <b>${money(left)}</b>`};
+ onSave=async()=>{const a=r2(fv('amt')),d=fv('date'),cur=lays[lid];
+  const bad=!cur||cur.status!=='open'?'This layaway is closed.':!(a>0)?'Enter the payment amount.':a>owed(cur)?`That is more than the ${money(owed(cur))} left.`:!okD(d)?'Pick a valid date.':'';
+  if(bad){$('#pv').innerHTML=`<b class="dn">${bad}</b>`;return false}
+  const prev={...cur,pays:cur.pays.slice()},now=Date.now(),pays=cur.pays.concat([{amt:a,date:d,at:now}]),left=Math.max(0,r2(cur.price-pays.reduce((x,y)=>x+y.amt,0)));
+  try{if(left<=0){const sid=newId('s');
+    await put('sales',sid,{itemId:cur.itemId,name:cur.name,sku:cur.sku,cat:cur.cat,qty:1,price:cur.price,cost:cur.cost,date:d,at:now,layId:lid});
+    await put('layaways',lid,{...cur,pays,status:'done',end:d,saleId:sid});
+    toast(`Paid off. Sale recorded: ${sgn(cur.price-cur.cost)} on ${cur.name}`,async()=>{await del('sales',sid);await put('layaways',lid,prev)})}
+   else{await put('layaways',lid,{...cur,pays});toast(`${money(a)} payment added. ${money(left)} left`,()=>put('layaways',lid,prev))}}
+  catch(err){fail(err);return false}};
+ openDlg(head('Add payment',`${esc(l.customer)} · ${esc(l.name)} · ${money(o)} left`)+`<div class="dbody">
+  <label class="fl">Amount paid<input name="amt" id="p-amt" class="money" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$"></label>
+  <button type="button" class="btn sm" id="pAll" style="justify-self:start">Pay full balance (${money(o)})</button>
+  <div class="prev" id="pv"></div>
+  <details><summary>Paid on a different day?</summary><label class="fl" style="margin-top:8px">Date<input name="date" id="p-date" type="date" value="${today()}"></label></details>
+  <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Add payment</button></div></div>`);
+ $('#pAll').addEventListener('click',()=>{form.elements.amt.value=o;onLive()});
+ $('#p-amt').focus();
+}
+
+function openLayEdit(lid){
+ const l=lays[lid];if(!l||l.status!=='open')return;curId=null;curLay=null;curMode='laye';const p=paid(l);
+ onLive=()=>{const pr=r2(fv('price'));$('#pv').innerHTML=fv('price')===''?'<span class="leg">Enter the total price.</span>':pr<=p?`<b class="dn">The price must be more than the ${money(p)} already paid.</b>`:`Left to pay <b>${money(r2(pr-p))}</b>`};
+ onSave=async()=>{const cur=lays[lid],cu=fv('cust').trim(),pr=r2(fv('price')),du=fv('due');
+  const bad=!cur||cur.status!=='open'?'This layaway is closed.':!cu?'Enter the customer name.':!(pr>paid(cur))?`The price must be more than the ${money(paid(cur))} already paid. To finish it, add the last payment.`:du&&!okD(du)?'Pick a valid pay-off date.':'';
+  if(bad){$('#pv').innerHTML=`<b class="dn">${bad}</b>`;return false}
+  const prev={...cur,pays:cur.pays.slice()};
+  try{await put('layaways',lid,{...cur,customer:cu,phone:fv('phone').trim(),price:pr,due:du||'',notes:fv('notes').trim()});toast('Layaway updated',()=>put('layaways',lid,prev))}catch(err){fail(err);return false}};
+ openDlg(head('Edit layaway',esc(l.name))+`<div class="dbody">
+  <label class="fl">Customer name<input name="cust" value="${esc(l.customer)}" autocomplete="off" maxlength="80"></label>
+  <label class="fl">Phone (optional)<input name="phone" type="tel" inputmode="tel" value="${esc(l.phone)}" autocomplete="off" maxlength="40"></label>
+  <label class="fl">Total price<input name="price" class="money" type="number" inputmode="decimal" min="0" step="0.01" value="${l.price}"></label>
+  <div class="prev" id="pv"></div>
+  <label class="fl">Pay off by (optional)<input name="due" type="date" value="${l.due}"></label>
+  <label class="fl">Notes (optional)<textarea name="notes" rows="2" maxlength="500">${esc(l.notes)}</textarea></label>
+  <div class="dfoot"><button class="btn" type="button" data-x>Cancel</button><button class="btn pri" type="submit">Save</button></div></div>`);
+}
+
+function openLayView(lid){
+ const l=lays[lid];if(!l){if(dlg.open&&curMode==='layv')dlg.close();return}
+ curId=null;curLay=lid;curMode='layv';onSave=null;onLive=null;const p=paid(l),o=owed(l),t=today(),fy=d=>fmtD(d,{month:'short',day:'numeric',year:'numeric'});
+ const ps=l.pays.map((x,k)=>[x,k]).sort((a,b)=>a[0].date.localeCompare(b[0].date)||a[0].at-b[0].at),open=l.status==='open';
+ openDlg(head(esc(l.name),`${esc(l.customer)}${l.phone?' · '+esc(l.phone):''}`)+`<div class="dbody">
+  <dl class="stats"><div><dt>Price</dt><dd>${money(l.price)}</dd></div><div><dt>Paid</dt><dd class="up">${money(p)}</dd></div><div><dt>Left to pay</dt><dd>${l.status==='cancelled'?'—':money(o)}</dd></div><div><dt>${open?'Pay off by':l.status==='done'?'Paid off':'Cancelled'}</dt><dd style="font-size:16px">${open?(l.due?fy(l.due):'No date'):(l.end?fy(l.end):'')}</dd></div></dl>
+  ${open&&l.due&&l.due<t?'<div class="prev"><b class="dn">Overdue.</b> The pay-off date has passed.</div>':''}
+  <div><h3>Payments</h3>${ps.length?`<ul class="pays">${ps.map(([x,k])=>`<li><span>${fy(x.date)}</span><span><b>${money(x.amt)}</b>${open?`<button type="button" class="lnk" data-rp="${k}">Remove</button>`:''}</span></li>`).join('')}</ul>`:'<p class="leg" style="margin:0">No payments yet.</p>'}</div>
+  <div class="leg">Started ${fy(l.start)} · you paid ${money(l.cost)} for it · ${l.status==='cancelled'?'cancelled, the piece went back to stock':l.status==='done'?'profit '+sgn(l.price-l.cost):'profit when paid off '+sgn(l.price-l.cost)}</div>
+  ${l.notes?`<p style="margin:0">${esc(l.notes)}</p>`:''}
+  ${open?`<button type="button" class="btn pri wide" id="yPay">Add payment</button>
+  <button type="button" class="btn wide" id="yCopy">Copy balance for customer</button>
+  <div class="brow"><button type="button" class="btn" id="yEd">Edit</button><button type="button" class="btn" id="yCan">Cancel layaway</button></div>`
+  :`<button type="button" class="btn wide" id="yCopy">${l.status==='done'?'Copy receipt for customer':'Copy details'}</button><div class="brow"><button type="button" class="btn" id="yDel">Remove from list</button></div>`}
+  <textarea id="yTxt" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"></textarea>
+ </div>`);
+ $('#yCopy').addEventListener('click',async()=>{const tx=layText(lays[lid]||l),ta=$('#yTxt');ta.value=tx;toast(await copyText(tx,ta)?'Copied. Paste it into a text to your customer':'Copy was blocked. Try again')});
+ if(open){
+  $('#yPay').addEventListener('click',()=>openPay(lid));$('#yEd').addEventListener('click',()=>openLayEdit(lid));
+  form.querySelectorAll('[data-rp]').forEach(b=>b.addEventListener('click',async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
+   const cur=lays[lid];if(!cur)return;const k=+b.dataset.rp;
+   try{await put('layaways',lid,{...cur,pays:cur.pays.filter((_,j)=>j!==k)});toast('Payment removed')}catch(err){fail(err)}}));
+  $('#yCan').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to cancel';return}
+   const cur=lays[lid];if(!cur)return;const prev={...cur,pays:cur.pays.slice()},pd=paid(cur),itc=items[cur.itemId]?{...items[cur.itemId]}:null;dlg.close();
+   try{await put('layaways',lid,{...cur,status:'cancelled',end:today()});if(itc)await put('items',cur.itemId,{...itc,qty:itc.qty+1});
+    toast(`Layaway cancelled${itc?'. The piece is back in stock':''}${pd>0?'. Refund the '+money(pd)+' paid if you owe it':''}`,async()=>{await put('layaways',lid,prev);if(itc)await put('items',cur.itemId,itc)})}catch(err){fail(err)}});
+ }else $('#yDel').addEventListener('click',async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
+  const keep={...lays[lid]};dlg.close();try{await del('layaways',lid);toast('Removed from the list. Any sale stays in your history',()=>put('layaways',lid,keep))}catch(err){fail(err)}});
 }
 
 function openRestock(id){
